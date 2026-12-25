@@ -17,7 +17,7 @@ Then open http://localhost:4000. `npm run build` puts the finished site in `publ
 
 - `src/app.js` is the loop, the camera, and what a tap means.
 - `src/body.js`, `cat.js`, `rig.js`, `mover.js` and `charm.js` are the cat: his shape, his coat, his bones, how he walks, and what happens when you pet him.
-- `src/room.js`, `cozy.js`, `homely.js` and `house.js` are the living room, and `fire.js` is the fire. `areas_house.js` is everything he can get into there.
+- `src/room.js`, `cozy.js`, `homely.js` and `house.js` are the living room, `seat.js` is his place at the window, `wool.js` is the rug, tuft by tuft, and `fire.js` is the fire. `areas_house.js` is everything he can get into there.
 - `src/hub.js`, `small.js`, `small2.js`, `yard.js` and `term.js` are the other places. `ending.js` is what they find when they come downstairs.
 - `src/guide.js` is the gold paw, the dots and the tips.
 - `src/solid.js` and `nav.js` keep him from walking through things.
@@ -37,11 +37,19 @@ Then open http://localhost:4000. `npm run build` puts the finished site in `publ
 
 A phone that is handed too much work in one go does not get slow, it stops. So nothing here is ever asked for all at once:
 
-- First only what can be seen from the window where he sleeps: 45 of the 97 shader programs. The rest of the house is got ready while he sleeps, one thing at a time, and whatever is missing when the tree comes in is waited for in the dark.
+- Surfaces that differ only in colour and grain share one program (`families()` in `src/gfx.js`), so there are about 50 programs to get ready, where there were 97.
+- First only what can be seen from the window where he sleeps. The rest of the house is got ready while he sleeps, one thing at a time, and whatever is missing when the tree comes in is waited for in the dark.
 - The shadows are read from 19 small pictures (one for the moon, six for each of three lamps). They are taken one to a frame, and again only when something big has come, gone or fallen over. The hands of the clock do not count.
 - Everything is drawn onto the same sort of sheet, so that no material has to be got ready twice.
 - After each piece of work the page waits until the chip has really done it.
 - The page writes down where it is (`src/load.js`). If a visit stops dead, the next one asks for less, and says where it stopped. If the picture is taken away while it is being put together, the page tries again with less by itself, and after three times it offers the film.
+
+## How it stays smooth
+
+- Everything in the living room that never moves is drawn as a few large pieces, cut into blocks, and a block that is not in the picture is left out (`fuse()` in `src/gfx.js`).
+- What lies outside costs nothing until the window is in the picture, and then only the trees that can be seen through it are drawn (`glimpse()` in `src/housescene.js`).
+- The rug's wool is only there in front of the lens. It moves along with whoever looks, a whole tuft at a time.
+- Before the first picture is shown, `gauge()` in `src/app.js` times a few frames and picks the level to start at.
 
 ## How he moves
 

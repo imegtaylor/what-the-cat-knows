@@ -4,6 +4,8 @@ import { breath } from './lib.js';
 T.ColorManagement.enabled = false;
 /** a phone that did not get to the end of loading last time is asked for less this time (0: everything; 1, 2: less and less) */
 export const EASY = typeof window === 'undefined' || !window.LOAD ? 0 : window.LOAD.easy | 0;
+/** a phone or a tablet: held in the hand, and warm soon enough */
+export const TOUCH = typeof matchMedia === 'function' && !matchMedia('(pointer:fine)').matches;
 export const u = v => ({ value: v }), arr = (n, f) => Array.from({ length: n }, (_, i) => f(i)), V3 = (...a) => new T.Vector3(...a), V4 = (...a) => new T.Vector4(...a);
 export const COMMON = /* glsl */`
 #define PI 3.14159265
@@ -52,10 +54,10 @@ vec3 fogged(vec3 c,vec3 P){float d=distance(P,uEye);float f=1.-exp(-max(0.,d-uFo
 /** light that comes straight from a lamp, and what stands in its way.  `reach` reads how far each lamp's light gets in some direction, out of pictures drawn from where it hangs */
 export const LAMPS = /* glsl */`
 #ifndef BT
-#define BT ${EASY ? 2 : 3}
-#define HT ${EASY ? 3 : 5}
-#define MB ${EASY ? 3 : 5}
-#define MH ${EASY ? 4 : 7}
+#define BT ${EASY || TOUCH ? 2 : 3}
+#define HT ${EASY ? 3 : TOUCH ? 4 : 5}
+#define MB ${EASY || TOUCH ? 3 : 5}
+#define MH ${EASY ? 4 : TOUCH ? 5 : 7}
 #endif
 uniform int uDn;uniform vec4 uDp[4],uDc[4],uSs;uniform vec3 uDa;uniform vec2 uMnS;uniform highp sampler2DArray uDs;uniform highp sampler2D uMn;uniform mat4 uMnM;uniform vec4 uMnK;
 float reach(int i,vec3 d){vec3 a=abs(d);float m;int f;vec2 q;if(a.x>=a.y&&a.x>=a.z){f=d.x>0.?0:1;m=a.x;q=d.yz;}else if(a.y>=a.z){f=d.y>0.?2:3;m=a.y;q=d.xz;}else{f=d.z>0.?4:5;m=a.z;q=d.xy;}return textureLod(uDs,vec3(q/m*.5+.5,float(i*6+f)),0.).r;}
@@ -95,7 +97,7 @@ l*=k;return l.x*uG[0]+l.y*uG[1]+l.z*uG[2]+l.w*uG[3];}
 /** fine relief: stuff k at sc tiles a metre, st how deep, rv how much duller or shinier, av how much lighter or darker */
 void fine(inout vec3 N,vec3 G,inout float ro,inout vec3 al,vec3 Q,float k,vec2 sc,float st,float rv,float av){vec3 a=abs(G),T=vec3(1.,0.,0.),B=vec3(0.,0.,1.);vec2 q=Q.xz;if(a.z>a.x&&a.z>a.y){q=Q.xy;B=vec3(0.,1.,0.);}else if(a.x>a.y){q=Q.yz;T=vec3(0.,1.,0.);}vec4 f=texture(uFine,vec3(q*sc,k),uLb);vec2 g=(f.xy*2.-1.)*st;vec3 d=T*g.x+B*g.y;N=normalize(N+d-G*dot(d,G));ro=clamp(ro+(f.z-.5)*rv,.03,1.);al*=1.+(f.w-.5)*av;}
 #ifdef SSR
-vec4 ssr(vec3 P,vec3 G,vec3 R,float ro){if(uSs.x<.5)return vec4(0.);const float L=3.4;vec4 a=uPV*vec4(P,1.),b=uPV*vec4(P+R*L,1.);float j=fract(ign(gl_FragCoord.xy+17.)+uSs.y),s0=0.;for(int i=0;i<20;i++){float s=(float(i)+j)/20.;s=s*(.12+.88*s);vec4 q=mix(a,b,s);if(q.w<.04)break;vec2 u=q.xy/q.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float z=textureLod(uDeep,u,0.).g,d=q.w-z,th=.06+abs(b.w-a.w)*(s-s0)*1.6+.02*q.w;if(d>0.&&d<th&&dot(uEye+(P+R*L*s-uEye)*(z/q.w)-P,G)>.006){float lo=s0,hi=s;for(int k=0;k<4;k++){float m=.5*(lo+hi);q=mix(a,b,m);u=q.xy/q.w*.5+.5;if(q.w-textureLod(uDeep,u,0.).g>0.)hi=m;else lo=m;}q=mix(a,b,hi);u=q.xy/q.w*.5+.5;vec2 e=min(u,1.-u);float t=hi*L,w=ss(0.,.06,e.x)*ss(0.,.05,e.y)*ss(1.,.72,hi);return vec4(min(textureLod(uSeen,u,log2(1.+t*ro*ro*1.5/(q.w*uPx*2.))).rgb,vec3(24.)),w);}s0=s;}return vec4(0.);}
+vec4 ssr(vec3 P,vec3 G,vec3 R,float ro){if(uSs.x<.5)return vec4(0.);const float L=3.4;vec4 a=uPV*vec4(P,1.),b=uPV*vec4(P+R*L,1.);float j=fract(ign(gl_FragCoord.xy+17.)+uSs.y),s0=0.;for(int i=0;i<${TOUCH ? 12 : 20};i++){float s=(float(i)+j)/${TOUCH ? 12 : 20}.;s=s*(.12+.88*s);vec4 q=mix(a,b,s);if(q.w<.04)break;vec2 u=q.xy/q.w*.5+.5;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)break;float z=textureLod(uDeep,u,0.).g,d=q.w-z,th=.06+abs(b.w-a.w)*(s-s0)*1.6+.02*q.w;if(d>0.&&d<th&&dot(uEye+(P+R*L*s-uEye)*(z/q.w)-P,G)>.006){float lo=s0,hi=s;for(int k=0;k<4;k++){float m=.5*(lo+hi);q=mix(a,b,m);u=q.xy/q.w*.5+.5;if(q.w-textureLod(uDeep,u,0.).g>0.)hi=m;else lo=m;}q=mix(a,b,hi);u=q.xy/q.w*.5+.5;vec2 e=min(u,1.-u);float t=hi*L,w=ss(0.,.06,e.x)*ss(0.,.05,e.y)*ss(1.,.72,hi);return vec4(min(textureLod(uSeen,u,log2(1.+t*ro*ro*1.5/(q.w*uPx*2.))).rgb,vec3(24.)),w);}s0=s;}return vec4(0.);}
 #endif
 `;
 /**
@@ -103,9 +105,13 @@ vec4 ssr(vec3 P,vec3 G,vec3 R,float ro){if(uSs.x<.5)return vec4(0.);const float 
  * (BAKE: kept at each corner, MAP: kept in pictures) or is the light round her (neither).
  */
 export function mat(o_ = {}) {
-  const { surf = '', post = '', head = '', vert = '', vhead = '', uni = {}, defs = {}, cast, fs, vs, ...o } = o_;
-  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...G, ...uni }, defines: { ...defs, ...(o.transparent ? { NOFOG: 1 } : {}) }, side: T.DoubleSide, ...o,
+  const { surf = '', post = '', head = '', vert = '', vhead = '', uni = {}, defs = {}, cast, fs, vs, solo, ...o } = o_;
+  const m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...G, ...uni }, defines: { ...defs, ...(o.transparent ? { NOFOG: 1 } : {}) }, side: T.DoubleSide, ...o, ...code({ surf, post, head, vert, vhead }) }); m.userData.o = o_; return m;
+}
+/** The two halves of the program for a surface.  kin: how many surfaces share it; then `surf` picks between them, by the number each corner carries (what stands still is one piece) or the one its material carries */
+const code = ({ surf, post, head, vert, vhead, kin = 0 }) => ({
     vertexShader: `in vec4 aux;centroid out vec3 vP,vN,vO;centroid out vec4 vA;
+${kin ? 'in float aM;uniform int uWho;flat out int vM;' : ''}
 #ifdef BAKE
 in vec4 aL,aT;centroid out vec4 vL,vT;
 #endif
@@ -114,7 +120,7 @@ void main(){mat4 M=modelMatrix;
 #ifdef USE_INSTANCING
 M=M*instanceMatrix;
 #endif
-vec3 p=position,n=normal;vA=aux;vO=position;${vert}
+vec3 p=position,n=normal;vA=aux;vO=position;${kin ? 'vM=uWho+int(aM+.5);' : ''}${vert}
 vec4 w=M*vec4(p,1.);vP=w.xyz;vN=mat3(M)*n;
 #ifdef BAKE
 vL=aL*aL;vT=aT;
@@ -127,6 +133,7 @@ centroid in vec4 vL,vT;
 #ifdef MAP
 uniform sampler2D uLA,uLB;uniform vec4 uLr;
 #endif
+${kin ? 'flat in int vM;\n#define UN_ (u_>.5)\n#define GV_ gv_' : '#define UN_ true\n#define GV_ GIVE'}
 ${COMMON}${LIGHT}${QUICK}${LAMPS}${SHINE}
 #if defined(BAKE)||defined(MAP)
 #define QQ vP
@@ -134,9 +141,10 @@ ${COMMON}${LIGHT}${QUICK}${LAMPS}${SHINE}
 #define QQ vO
 #endif
 ${head}
-void main(){
+void main(){${kin ? 'float u_=0.;' : ''}
 #ifdef GIVE
-if(uNr.x>0.&&ss(uNr.y*GIVE,uNr.x*GIVE,distance(vP,uEye))<fract(ign(gl_FragCoord.xy)+uSs.y))discard;
+${kin && kin.give || ''}
+if(uNr.x>0.&&GV_>0.&&ss(uNr.y*GV_,uNr.x*GV_,distance(vP,uEye))<fract(ign(gl_FragCoord.xy)+uSs.y))discard;
 #endif
 S s;s.P=vP;s.V=normalize(uEye-vP);s.G=normalize(vN);if(!gl_FrontFacing)s.G=-s.G;s.N=s.G;s.alb=vec3(.5);s.em=vec3(0);s.tr=vec3(0);s.ro=.6;s.me=0.;s.ao=1.;s.w=1.;s.sp=1.;s.sheen=0.;s.coat=0.;
 ${surf}
@@ -151,7 +159,7 @@ vec3 E=painted(max(vL,0.),vP,s.N,s.G)*max(vT.rgb,0.)*2.;float a0=sat(vT.a);
 vec3 E=sh(s.N);float a0=1.;
 #endif
 #ifdef UNDER
-float q_=under(vP,s.G);if(uDn<1&&uShK[0].x+uShK[1].x<=0.&&uCk.w>0.&&distance(vP,uCs[0].xyz)<1.9){vec3 L=uCk.xyz-vP;float dl=length(L);if(dl<4.5){L/=dl;float h_=thrown(vP,L,dl);E=max(E-uCkC*(1.-h_)*max(dot(s.G,L),0.)/(dl*dl+.05),E*.22);}}E*=q_;a0*=q_;
+float q_=1.;if(UN_){q_=under(vP,s.G);if(uDn<1&&uShK[0].x+uShK[1].x<=0.&&uCk.w>0.&&distance(vP,uCs[0].xyz)<1.9){vec3 L=uCk.xyz-vP;float dl=length(L);if(dl<4.5){L/=dl;float h_=thrown(vP,L,dl);E=max(E-uCkC*(1.-h_)*max(dot(s.G,L),0.)/(dl*dl+.05),E*.22);}}E*=q_;a0*=q_;}
 #endif
 float nv0=max(dot(s.N,s.V),.03);vec3 F0=mix(vec3(.04*s.sp),s.alb,s.me),Sd=vec3(0.);
 if(uDn>0){float a_=6.2832*fract(ign(gl_FragCoord.xy+11.)+uSs.y),cu=
@@ -187,8 +195,32 @@ ${post}
 #ifndef NOFOG
 col=fogged(col,vP);
 #endif
-o0=vec4(min(col,vec3(60.)),s.w);}` }); m.userData.o = o_; return m;
+o0=vec4(min(col,vec3(60.)),s.w);}` });
+/** what a piece of shader text declares at its top: [its name, the text] for each */
+const tops = h => { const l = []; let d = 0, a = 0; for (let i = 0; i < h.length; i++) { const c = h[i]; if (c === '{') d++; else if (c === '}') d--; if (!d && (c === ';' || c === '}')) { const t = h.slice(a, i + 1).trim(); a = i + 1; if (t && t !== ';') { const n = /^(?:uniform\s+)?(?:(?:highp|mediump|lowp|const|flat|in|out)\s+)*\w+\s+(\w+)/.exec(t); l.push([n ? n[1] : t, t]); } } } return l; };
+/**
+ * Surfaces that differ in nothing but `surf` can share one program.  A phone is then asked to get a handful of programs ready, not a hundred,
+ * and what stands still in a room can be drawn in one piece.  Call it before anything has been drawn.
+ * solo: a surface that shows a picture of its own place keeps to itself.  Whoever shared its program would hold that picture too, and nothing can be drawn into a picture it holds
+ */
+export function families(root) {
+  const F = new Map(), seen = new Set(); for (const r of [].concat(root)) r.traverse(q => { for (const m of [].concat(q.material || [])) { if (seen.has(m) || !m.userData.o || m.userData.kin || m.userData.o.solo) continue; seen.add(m); const { surf = '', head = '', uni, defs = {}, post = '', vert = '', vhead = '', cast, fs, vs, solo, ...rest } = m.userData.o, d = { ...m.defines }; if (/\bdiscard\b/.test(surf) || d.MAP || d.SSR) continue; delete d.KEEP; delete d.UNDER; if (d.GIVE) d.GIVE = 1; const k = JSON.stringify([Object.keys(d).sort(), post, vert, vhead, !!rest.transparent, rest.side ?? 2, rest.blending ?? 1]); (F.get(k) || F.set(k, []).get(k)).push(m); } });
+  for (const l of F.values()) { const sets = []; for (const m of l) { const h = tops(m.userData.o.head || ''); let s = sets.find(s => s.l.length < 60 && h.every(([n, t]) => !s.h.has(n) || s.h.get(n) === t)); if (!s) sets.push(s = { h: new Map(), l: [] }); h.forEach(([n, t]) => s.h.set(n, t)); s.l.push(m); }
+    for (const { h, l } of sets) { const kinds = [], id = m => { const o = m.userData.o, g = m.defines.GIVE || 0, t = `${m.defines.UNDER ? 'u_=1.;' : ''}${o.surf || ''}`, k = t + '|' + g; let i = kinds.findIndex(q => q.k === k); if (i < 0) i = kinds.push({ k, t, g }) - 1; return i; }, ids = l.map(id); if (kinds.length < 2 && l.length < 2) continue; const o = l[0].userData.o, U = {}; for (const m of l) for (const n in m.uniforms) U[n] ||= m.uniforms[n];
+      const c = code({ surf: `switch(vM){\n${kinds.map((q, i) => `case ${i}:{\n${q.t}\n}break;`).join('\n')}\n}`, post: o.post || '', head: [...h.values()].join('\n'), vert: o.vert || '', vhead: o.vhead || '', kin: { give: l[0].defines.GIVE ? `float gv_=${kinds.map((q, i) => `vM==${i}?${q.g}:`).join('')}0.;` : '' } }), un = l.some(m => m.defines.UNDER);
+      l.forEach((m, i) => { m.vertexShader = c.vertexShader; m.fragmentShader = c.fragmentShader; for (const n in U) m.uniforms[n] ||= U[n]; m.uniforms.uWho = u(ids[i]); delete m.defines.KEEP; if (m.defines.GIVE) m.defines.GIVE = 1; if (un) m.defines.UNDER = 1; m.userData.kin = c; m.needsUpdate = true; }); } }
 }
+/** Things that never move, drawn in one piece.  Their own shapes stay where they are, unseen, for him to bump into */
+export function* fuse(list, name) {
+  const by = new Map(); for (const o of list) { const k = [o.parent.uuid, o.material.vertexShader.length, o.material.fragmentShader, JSON.stringify(o.material.defines), !!o.userData.noShadow, Object.keys(o.geometry.attributes).sort()].join('|'); (by.get(k) || by.set(k, []).get(k)).push(o); }
+  const out = []; for (const l of by.values()) { if (l.length < 2 || !l[0].material.userData.kin) continue; yield; const nv = l.reduce((a, o) => a + o.geometry.attributes.position.count, 0), ni = l.reduce((a, o) => a + o.geometry.index.count, 0), g = new T.BufferGeometry(), I = new Uint32Array(ni), W = new Uint8Array(nv), at = {}, U = {}; for (const n in l[0].geometry.attributes) { const a = l[0].geometry.attributes[n]; at[n] = new T.BufferAttribute(new a.array.constructor(nv * a.itemSize), a.itemSize, a.normalized); }
+    let v = 0, i = 0; const P = new T.Vector3(), M = new T.Matrix3(); for (const o of l) { yield; o.updateMatrix(); const q = o.geometry, n = q.attributes.position.count, J = q.index.array, still = o.matrix.equals(ONE); for (const k in at) at[k].array.set(q.attributes[k].array.subarray(0, n * at[k].itemSize), v * at[k].itemSize); if (!still) { M.getNormalMatrix(o.matrix); const A = at.position.array, B = at.normal.array; for (let j = v; j < v + n; j++) { P.fromArray(A, 3 * j).applyMatrix4(o.matrix).toArray(A, 3 * j); P.fromArray(B, 3 * j).applyMatrix3(M).normalize().toArray(B, 3 * j); } } W.fill(o.material.uniforms.uWho.value, v, v + n); for (let j = 0; j < J.length; j++) I[i + j] = J[j] + v; v += n; i += J.length; for (const k in o.material.uniforms) U[k] ||= o.material.uniforms[k]; }
+    for (const k in at) g.setAttribute(k, at[k]); g.setAttribute('aM', new T.BufferAttribute(W, 1)); yield; const Q = at.position.array, nt = ni / 3, C = new Uint16Array(nt), N = new Uint32Array(4097), cell = j => { const f = c => (Q[3 * I[3 * j] + c] + Q[3 * I[3 * j + 1] + c] + Q[3 * I[3 * j + 2] + c]) / (3 * BLOCK) + 8 & 15; return f(0) << 8 | f(1) << 4 | f(2); }; for (let j = 0; j < nt; j++) N[(C[j] = cell(j)) + 1]++; for (let c = 0; c < 4096; c++) N[c + 1] += N[c]; const J_ = new Uint32Array(ni), E = N.slice(); for (let j = 0; j < nt; j++) { const d = 3 * E[C[j]]++; J_[d] = I[3 * j]; J_[d + 1] = I[3 * j + 1]; J_[d + 2] = I[3 * j + 2]; } yield; g.setIndex(new T.BufferAttribute(J_, 1)); const m0 = l[0].material, m = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, uWho: u(0) }, defines: { ...m0.defines }, side: m0.side, vertexShader: m0.vertexShader, fragmentShader: m0.fragmentShader }); m.userData.o = m0.userData.o; m.userData.kin = m0.userData.kin;
+    for (let c = 0; c < 4096; c++) { const n = N[c + 1] - N[c]; if (!n) continue; const G_ = new T.BufferGeometry(); for (const k in g.attributes) G_.setAttribute(k, g.attributes[k]); G_.setIndex(g.index); G_.setDrawRange(3 * N[c], 3 * n); const b = new T.Box3(); for (let j = 3 * N[c]; j < 3 * N[c + 1]; j++) b.expandByPoint(P.fromArray(Q, 3 * J_[j])); G_.boundingBox = b; G_.boundingSphere = b.getBoundingSphere(new T.Sphere()); const o = new T.Mesh(G_, m); o.userData.n = name; o.userData.one = l.length; o.userData.noShadow = l[0].userData.noShadow; o.renderOrder = l[0].renderOrder; l[0].parent.add(o); out.push(o); }
+    for (const q of l) { q.layers.mask = 0; q.userData.part = 1; q.userData.noShadow = 1; for (const k of ['aL', 'aT']) q.geometry.deleteAttribute(k); } }
+  return out;
+}
+const ONE = new T.Matrix4(), BLOCK = 1.5;
 const fl = v => Number.isInteger(v) ? v + '.' : String(v);
 /** a line for `surf`: grain k (0 brushed paint, 1 plaster, 2 linen, 3 wood, 4 stone, 5 metal, 6 paper, 7 wool), sc times to the metre, so deep, so uneven in shine and in colour */
 export const grain = (k, sc, st, rv = .1, av = .1) => `fine(s.N,s.G,s.ro,s.alb,QQ,${fl(k)},vec2(${[].concat(sc).map(fl).join()}),${fl(st)},${fl(rv)},${fl(av)});`;
@@ -267,10 +299,10 @@ float n=h13(vec3(gl_FragCoord.xy,sd))+h13(vec3(gl_FragCoord.yx,sd+9.))-1.;float 
     this.W = w; this.H = h; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.scale(this.k);
   }
   /** draw at a fraction of the screen's own sharpness when the phone gets warm */
-  scale(k) { this.k = k; const q = this.small ? this.letters.tiny : null, w = this.w = q ? q[0] : Math.max(2, Math.round(this.W * k)), h = this.h = q ? q[1] : Math.max(2, Math.round(this.H * k)); if (this.rt) for (const q in this.rt) this.rt[q].dispose(); const R = (d, o = {}) => new T.WebGLRenderTarget(Math.max(2, Math.ceil(w / d)), Math.max(2, Math.ceil(h / d)), { ...HF, type: this.hdr ? T.HalfFloatType : T.UnsignedByteType, ...o }); this.rt = { main: R(1, { samples: q || this.fx === 0 ? 4 : this.samples, depthBuffer: true, ...(q || this.fx === 0 ? {} : { depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType) }) }) }; if (this.rt.main.depthTexture) { this.rt.main.depthTexture.minFilter = this.rt.main.depthTexture.magFilter = T.NearestFilter; for (const k of ['ao', 'ab0', 'ab1']) this.rt[k] = R(2); this.rt.lit = R(1); for (const k of ['h0', 'h1']) this.rt[k] = new T.WebGLRenderTarget(this.W, this.H, { ...HF, type: this.hdr ? T.HalfFloatType : T.UnsignedByteType }); if (this.fx > 1) this.rt.seen = R(2, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }); this.had = 0; this.rt.pre = R(2); this.rt.gat = R(2); } this.R_ = R; this.nb = 5; for (let i = 1; i <= this.nb; i++) { this.rt['d' + i] = R(2 ** (i + 1) / 2); if (i < this.nb) this.rt['u' + i] = R(2 ** (i + 1) / 2); } this.cam.aspect = q ? q[2] : w / h; }
+  scale(k) { this.k = k; const q = this.small ? this.letters.tiny : null, w = this.w = q ? q[0] : Math.max(2, Math.round(this.W * k)), h = this.h = q ? q[1] : Math.max(2, Math.round(this.H * k)); if (this.rt) for (const q in this.rt) if (this.rt[q]) this.rt[q].dispose(); const R = (d, o = {}) => new T.WebGLRenderTarget(Math.max(2, Math.ceil(w / d)), Math.max(2, Math.ceil(h / d)), { ...HF, type: this.hdr ? T.HalfFloatType : T.UnsignedByteType, ...o }); this.rt = { main: R(1, { samples: q || this.fx === 0 ? 4 : this.samples, depthBuffer: true, ...(q || this.fx === 0 ? {} : { depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType) }) }) }; if (this.rt.main.depthTexture) { this.rt.main.depthTexture.minFilter = this.rt.main.depthTexture.magFilter = T.NearestFilter; for (const k of ['ao', 'ab0', 'ab1']) this.rt[k] = R(2); this.rt.lit = R(1); for (const k of ['h0', 'h1']) this.rt[k] = new T.WebGLRenderTarget(this.W, this.H, { ...HF, type: this.hdr ? T.HalfFloatType : T.UnsignedByteType }); this.rt.half = R(2, this.fx > 1 ? { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter } : {}); this.had = 0; this.rt.pre = R(2); this.rt.gat = R(2); } this.R_ = R; this.nb = 4; for (let i = 1; i <= this.nb; i++) { this.rt['d' + i] = R(2 ** (i + 1)); if (i < this.nb) this.rt['u' + i] = R(2 ** (i + 1)); } this.cam.aspect = q ? q[2] : w / h; }
   /** Have the graphics chip get everything in a scene ready a little at a time, while the page goes on.  Met all at once at the first drawing, it would stop the page for seconds */
-  async warm(o, say = () => { }, only = null) { let a = 0, b = 0; await Promise.all([this.learn(o, f => { a = Math.max(a, f); return say((a + b) / 2); }, only), this.meet(o, f => { b = Math.max(b, f); return say((a + b) / 2); }, null, only)]); }
-  every(o, seen = () => true) { const l = []; for (const s of [].concat(o)) s.traverse(m => { if (m.material && seen(m)) l.push([m, s]); }); return l; }
+  async warm(o, say = () => { }, only = null) { families(o); let a = 0, b = 0; await Promise.all([this.learn(o, f => { a = Math.max(a, f); return say((a + b) / 2); }, only), this.meet(o, f => { b = Math.max(b, f); return say((a + b) / 2); }, null, only)]); }
+  every(o, seen = () => true) { const l = []; for (const s of [].concat(o)) s.traverse(m => { if (m.material && !m.userData.part && seen(m)) l.push([m, s]); }); return l; }
   /** first the shaders.  The chip can take in several side by side if it is handed them all before it is asked to join any */
   async learn(o, say = () => { }, only = null) {
     const r = this.r, gl = r.getContext(), P = r.info.programs, side = r.extensions.has('KHR_parallel_shader_compile'), all = this.every(o, only || undefined); let fly = [], join = [], t = now(), n = 0, size = BATCH;
@@ -313,6 +345,8 @@ float n=h13(vec3(gl_FragCoord.xy,sd))+h13(vec3(gl_FragCoord.yx,sd+9.))-1.;float 
   depths() { if (this.dm) return this.dm; const VS = ne => `${ne ? 'in vec4 iA,iX,iY;' : ''}uniform vec3 uC,uL,uX,uY;uniform vec2 uHf;uniform int uFace;out vec3 vD;void main(){${ne ? 'vec3 X=iX.xyz,Y=iY.xyz,Z=cross(X,Y),p=position*vec3(1.,1.35,1.35)*iA.w;vec3 w=iA.xyz+X*p.x+Y*p.y+Z*p.z;' : 'mat4 M=modelMatrix;\n#ifdef USE_INSTANCING\nM=M*instanceMatrix;\n#endif\nvec3 w=(M*vec4(position,1.)).xyz;'}
 if(uFace<0){vec3 q=w-uC;vD=vec3(-dot(q,uL),0.,0.);gl_Position=vec4(dot(q,uX)/uHf.x,dot(q,uY)/uHf.y,vD.x/90.,1.);return;}vec3 d=w-uC;vD=d;int a=uFace/2;float s=uFace%2==0?1.:-1.,m=s*(a==0?d.x:a==1?d.y:d.z);vec2 q=a==0?d.yz:a==1?d.xz:d.xy;const float n=.02,f=14.;gl_Position=vec4(q,m*(f+n)/(f-n)-2.*f*n/(f-n),m);}`, un = this.du = { uC: u(V3()), uL: u(V3()), uX: u(V3()), uY: u(V3()), uHf: u(new T.Vector2(1, 1)), uFace: u(0) }, mk = ne => new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: un, vertexShader: VS(ne), fragmentShader: 'precision highp float;uniform int uFace;in vec3 vD;layout(location=0) out vec4 o0;void main(){o0=vec4(uFace<0?vD.x:length(vD),0.,0.,1.);}' }); const c = new T.OrthographicCamera(-90, 90, 90, -90, -90, 90); c.layers.set(29); return this.dm = { a: mk(0), b: mk(1), c }; }
   depthTo(rt, sc, [l, g]) { const r = this.r, { a, b, c } = this.depths(); r.setRenderTarget(rt); r.setClearColor((this.ck ||= new T.Color()).setRGB(1e3, 0, 0, T.LinearSRGBColorSpace), 1); r.clear(true, true, false); for (const [q, m] of [[l, a], [g, b]]) { if (!q.length) continue; q.forEach(o => { o.layers.enable(29); const d = o.userData.dim; if (d) { d.instanceCount = Math.min(d.userData.most, o.geometry.instanceCount); o.userData.full = o.geometry; o.geometry = d; } }); sc.overrideMaterial = m; r.render(sc, c); q.forEach(o => { o.layers.disable(29); if (o.userData.full) { o.geometry = o.userData.full; o.userData.full = null; } }); } sc.overrideMaterial = null; r.setRenderTarget(null); }
+  /** From under the floor, straight up: how high above it the lowest thing hangs or stands, for every spot of an oblong.  at: [middle x, y, how far to either side x, y] */
+  headroom(sc, at, not, old = null, px = 512) { if (!this.hdr) return null; const [x, y, a, b] = at, rt = old || new T.WebGLRenderTarget(px, Math.ceil(px * b / a / 16) * 16, { type: T.HalfFloatType, format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false, depthBuffer: true }), [l] = this.blockers(sc, not); this.depths(); const d = this.du; d.uFace.value = -1; d.uC.value.set(x, y, 0); d.uL.value.set(0, 0, -1); d.uX.value.set(1, 0, 0); d.uY.value.set(0, 1, 0); d.uHf.value.set(a, b); this.depthTo(rt, sc, [l, []]); return rt; }
   /** How far the light of up to three lamps gets, in all directions: a sheet for each of the six ways from each of them, taken one at a time */
   lampsheet(n = 768) { if (!this.hdr) return null; if (!this.la) { const o = { type: T.HalfFloatType, format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false }; this.la = new T.WebGLArrayRenderTarget(n, n, 18, { ...o, depthBuffer: false }); this.lt = new T.WebGLRenderTarget(n, n, { ...o, depthBuffer: true }); this.lm = pass('uniform sampler2D tA;void main(){o0=texelFetch(tA,ivec2(gl_FragCoord.xy),0);}', { tA: u(this.lt.texture) }); } return this.la.texture; }
   /** p: where the lamp hangs; i: which lamp; f: which way; l: what stands in the light, or nothing */
@@ -323,12 +357,12 @@ if(uFace<0){vec3 q=w-uC;vD=vec3(-dot(q,uL),0.,0.);gl_Position=vec4(dot(q,uX)/uHf
   aim(cam = this.cam, h = this.h) { cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); G.uEye.value.setFromMatrixPosition(cam.matrixWorld); G.uPx.value = 2 * Math.tan(cam.fov * PI2) / h; }
   /** halo: how the glow round bright things warms as it spreads, as it does on film */
   draw(scene, { ex = 0, bloom = 1, th = 1, sa = 1, open = 1, vig = .4, eyes = 0, wb = null, hot = 0, flash = null, grain = .25, crack = null, page = null, shade = .9, lens = 0, focus = 1.6, glow = null, blur = .5, beam = null, halo = [1.02, .95, .88] } = {}) {
-    const small = !!(page && page.small); if (small !== !!this.small) { this.small = small; this.scale(this.k); } const { r, rt, P } = this, c = this.cam; this.aim();
+    const small = !!(page && page.small); if (small !== !!this.small) { this.small = small; this.scale(this.k); } const { r, rt, P } = this, c = this.cam, seen = this.fx > 1 && rt.half || null; this.aim();
     // each frame looks a hair's breadth aside from the last; what was seen before is kept, unless she has turned right round or gone somewhere else
     const D = rt.main.depthTexture, on = D && open > .5, ta = !!D && !page && !this.plain, w = this.w, h = this.h, M = this.M_ ||= { vp: new T.Matrix4(), iv: new T.Matrix4(), was: new T.Matrix4(), e: V3(), f: V3(), e0: V3(), f0: V3(), v: V4() }, n = this.n = ((this.n || 0) + 1) % 4096, j = ta ? ASIDE[n % ASIDE.length] : [0, 0], fr = ta ? n * .61803399 % 1 : 0;
     M.vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); M.e.setFromMatrixPosition(c.matrixWorld); M.f.set(0, 0, -1).transformDirection(c.matrixWorld); const far = M.e.distanceTo(M.e0), turn = Math.acos(Math.min(1, M.f.dot(M.f0))), cut = !this.had || scene !== this.sc_ || far > .7 || turn > .6; this.sc_ = scene;
     if (ta) { const e = c.projectionMatrix.elements; e[8] -= 2 * j[0] / w; e[9] -= 2 * j[1] / h; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); } M.iv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).invert();
-    G.uJi.value.set(j[0] / w, j[1] / h, w, h); G.uSs.value.set(ta && !cut && rt.seen ? 1 : 0, fr, ta ? 1 : 0, ta && !rt.main.samples ? 1 : 0); G.uLb.value = ta ? Math.max(-1, Math.log2(w / this.W)) : 0; G.uPV.value.copy(M.was); G.uSeen.value = rt.seen ? rt.seen.texture : null; G.uDeep.value = rt.ao ? rt.ao.texture : null;
+    G.uJi.value.set(j[0] / w, j[1] / h, w, h); G.uSs.value.set(ta && !cut && seen ? 1 : 0, fr, ta ? 1 : 0, ta && !rt.main.samples ? 1 : 0); G.uLb.value = ta ? Math.max(-1, Math.log2(w / this.W)) : 0; G.uPV.value.copy(M.was); G.uSeen.value = seen ? seen.texture : null; G.uDeep.value = rt.ao ? rt.ao.texture : null;
     this.shut = open <= .002; r.setRenderTarget(rt.main); crack ? r.setClearColor((this.ck ||= new T.Color()).setRGB(crack.x, crack.y, crack.z, T.LinearSRGBColorSpace), 1) : r.setClearColor(0, 1); r.clear(true, true, false); if (open > .002) r.render(scene, c);
     const set = (m, o) => { for (const k in o) { const q = m.uniforms[k], v = o[k]; Array.isArray(v) ? q.value.set(...v) : v && (v.isMatrix4 || v.isMatrix3) ? q.value.copy(v) : q.value = v; } return m; }, t = Math.tan(c.fov * PI2), O = { tD: D, nf: [c.near, c.far], pt: [t * c.aspect, t] }, e = c.matrixWorld.elements; let img = rt.main, dim = null;
     if (on) {
@@ -336,12 +370,12 @@ if(uFace<0){vec3 q=w-uC;vD=vec3(-dot(q,uL),0.,0.);gl_Position=vec4(dot(q,uX)/uHf
       const m = P.mix, U = m.uniforms; U.cB.value.set(e[0], e[4], -e[8], e[1], e[5], -e[9], e[2], e[6], -e[10]); U.eye.value.copy(M.e); for (let i = 0; i < 6; i++) { const q = this.fx > 0 && glow && glow[i]; if (q) { U.gP.value[i].set(...q[0], q[1]); U.gC.value[i].set(...q[2]); } else U.gP.value[i].w = 0; }
       this.blit(set(m, { ...O, tA: rt.main.texture, tO: dim ? dim.texture : null, po: [1 / rt.ao.width, 1 / rt.ao.height], kO: dim ? shade : 0, kC: dim ? shade * .55 : 0, fo: focus, Kf: lens, wc: beam && dim ? beam.c : [0, 0, 0] }), rt.lit); img = rt.lit;
     }
-    if (ta) { const a = n & 1 ? rt.h1 : rt.h0, b = n & 1 ? rt.h0 : rt.h1, S = Math.max(.2, G.uCs.value[0].w / .1), up = this.W / w; this.blit(set(P.taa, { tC: img.texture, tM: rt.main.texture, tH: b.texture, tD: D, iV: M.iv, pV: M.was, px: [1 / w, 1 / h], pX: [1 / this.W, 1 / this.H], jit: [j[0] / w, j[1] / h], kw: 1.45 * up * up, al: cut ? 1 : .085, cs: S }), a); img = a; if (rt.seen) this.blit(set(P.less, { tA: a.texture, px: [1 / rt.seen.width, 1 / rt.seen.height] }), rt.seen);
+    if (ta) { const a = n & 1 ? rt.h1 : rt.h0, b = n & 1 ? rt.h0 : rt.h1, S = Math.max(.2, G.uCs.value[0].w / .1), up = this.W / w; this.blit(set(P.taa, { tC: img.texture, tM: rt.main.texture, tH: b.texture, tD: D, iV: M.iv, pV: M.was, px: [1 / w, 1 / h], pX: [1 / this.W, 1 / this.H], jit: [j[0] / w, j[1] / h], kw: 1.45 * up * up, al: cut ? 1 : .085, cs: S }), a); img = a; this.blit(set(P.less, { tA: a.texture, px: [1 / rt.half.width, 1 / rt.half.height] }), rt.half);
       if (blur > 0 && !cut && open > .9 && turn / G.uPx.value + far / Math.max(focus, .5) / G.uPx.value > 5) { rt.mob ||= this.R_(1); this.blit(set(P.mob, { tA: a.texture, tD: D, tC: rt.main.texture, iV: M.iv, pV: M.was, px: [1 / w, 1 / h], k: blur, cs: S }), rt.mob); img = rt.mob; } }
-    let src = img; for (let i = 1; i <= this.nb; i++) { this.blit(set(P.down, { tA: src.texture, px: i === 1 ? [1 / w, 1 / h] : [1 / src.width, 1 / src.height], th: i === 1 ? th : 0 }), rt['d' + i]); src = rt['d' + i]; }
+    let src = ta ? rt.half : img; for (let i = 1; i <= this.nb; i++) { this.blit(set(P.down, { tA: src.texture, px: i === 1 && !ta ? [2 / w, 2 / h] : [1 / src.width, 1 / src.height], th: i === 1 ? th : 0 }), rt['d' + i]); src = rt['d' + i]; }
     for (let i = this.nb - 1; i >= 1; i--) { this.blit(set(P.up, { tA: rt['d' + i].texture, tB: src.texture, px: [1 / src.width, 1 / src.height], k: 1, tn: halo }), rt['u' + i]); src = rt['u' + i]; }
-    if (on && lens > 0) { this.blit(set(P.pre, { ...O, tA: img.texture, px: [1 / w, 1 / h], fo: focus, Kf: lens }), rt.pre); this.blit(set(P.gat, { tA: rt.pre.texture, px: [1 / rt.pre.width, 1 / rt.pre.height], asp: 1 / c.aspect }), rt.gat); this.blit(set(P.gaf, { tA: rt.gat.texture, px: [1 / rt.gat.width, 1 / rt.gat.height] }), rt.pre); }
-    const f = P.fin; set(f, { tS: rt.seen ? rt.seen.texture : null, kL: ta && rt.seen ? .16 : 0, kS: ta ? .55 : 0, Kf: on ? lens : 0, tF: on ? rt.pre.texture : null, tA: img.texture, tB: src.texture, px: small ? [1 / w, 1 / h] : [1 / this.W, 1 / this.H], ex, kb: .10 * bloom, bt: [1.05, halo[1], halo[2]], sa, op: open, sd: (G.uT.value * 61.7) % 100, vig, cat: eyes, hot, gr: grain }); if (wb) f.uniforms.wb.value.set(...wb); else f.uniforms.wb.value.set(1, 1, 1); if (flash) f.uniforms.flash.value.set(...flash); this.blit(f, page ? this.letters.into(small) : null); if (page) this.letters.show(page, small, G.uT.value); r.info.reset();
+    if (on && lens > 0) { this.blit(set(P.pre, { ...O, tA: ta ? rt.half.texture : img.texture, px: ta ? [0, 0] : [1 / w, 1 / h], fo: focus, Kf: lens }), rt.pre); this.blit(set(P.gat, { tA: rt.pre.texture, px: [1 / rt.pre.width, 1 / rt.pre.height], asp: 1 / c.aspect }), rt.gat); this.blit(set(P.gaf, { tA: rt.gat.texture, px: [1 / rt.gat.width, 1 / rt.gat.height] }), rt.pre); }
+    const f = P.fin; set(f, { tS: seen ? seen.texture : null, kL: ta && seen ? .16 : 0, kS: ta ? .55 : 0, Kf: on ? lens : 0, tF: on ? rt.pre.texture : null, tA: img.texture, tB: src.texture, px: small ? [1 / w, 1 / h] : [1 / this.W, 1 / this.H], ex, kb: .10 * bloom, bt: [1.05, halo[1], halo[2]], sa, op: open, sd: (G.uT.value * 61.7) % 100, vig, cat: eyes, hot, gr: grain }); if (wb) f.uniforms.wb.value.set(...wb); else f.uniforms.wb.value.set(1, 1, 1); if (flash) f.uniforms.flash.value.set(...flash); this.blit(f, page ? this.letters.into(small) : null); if (page) this.letters.show(page, small, G.uT.value); r.info.reset();
     M.was.copy(M.vp); M.e0.copy(M.e); M.f0.copy(M.f); for (const p of [P.taa, P.mob]) p.uniforms.uCp.value.forEach((v, i) => v.copy(G.uCs.value[i])); this.had = 1; if (ta) c.updateProjectionMatrix();
   }
 }
