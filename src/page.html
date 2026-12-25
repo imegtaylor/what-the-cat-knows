@@ -41,6 +41,8 @@ h1{font-size:clamp(44px,13vw,92px);line-height:1;font-weight:400;letter-spacing:
 .failed #bar,.failed #tap,.failed #wake{display:none}
 .failed #see{opacity:1;visibility:visible}
 .play #title{opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+/* the two buttons say for themselves that they can be seen, so they have to be put away by name: otherwise they stay there unseen and take the taps */
+.play #wake,.play #see{pointer-events:none;visibility:hidden;transition:visibility 0s .8s}
 #tools{position:fixed;top:calc(var(--safe-t) + 12px);right:12px;display:flex;flex-direction:column;gap:10px;opacity:0;visibility:hidden;transition:opacity .8s 1.2s}
 .play #tools{opacity:1;visibility:visible}
 #tools button{position:relative;width:46px;height:46px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}

@@ -24,7 +24,7 @@ const SWING = [[.245, .292, .035], [.19, .30, .060], [.10, .21, .088], [-.045, .
 const store = { get() { try { return JSON.parse(localStorage.getItem('cat-knows') || '{}'); } catch { return {}; } }, set(o) { try { localStorage.setItem('cat-knows', JSON.stringify(o)); } catch { } } };
 /** from the best picture to the quickest: how sharp, how many effects, how few hairs.  The next visit starts where the last one settled */
 /** each step: how large he is drawn, which effects, how many hairs, how sharp the finished picture is */
-const LV = [[1, 2, 0, 1], [.90, 2, 0, .86], [.79, 2, 0, .74], [.74, 1, 0, .67], [.64, 1, 1, .60], [.60, 0, 1, .50], [.50, 0, 2, .42]], THIN = [1, .7, .45], LAST = (() => { try { return clamp(+localStorage.getItem('cat-pace') | 0, 0, 4); } catch { return 0; } })();
+const LV = [[1, 2, 0, 1], [.90, 2, 0, .86], [.79, 2, 0, .74], [.74, 1, 0, .67], [.64, 1, 1, .60], [.60, 0, 1, .50], [.50, 0, 2, .42]], THIN = [1, .7, .45], LAST = (() => { try { return clamp(+localStorage.getItem('cat-pace-2') | 0, 0, 4); } catch { return 0; } })();
 class App {
   constructor() { this.canvas = $('#c'); this.sound = new Sound(); this.keys = {}; this.mode = 'load'; this.az = 0; this.el = .3; this.zoom = 1; this.open = 0; this.openTo = 0; this.idle = 0; this.t = 0; this.job = 0; this.eyes = false; this.ek = 0; this.known = new Set(); this.told = {}; this.lights = new Set(); this.areas = {}; this.cp = V3(); this.ct = V3(); this.cd = 1.4; this.ray = new T.Raycaster(); this.waits = []; this.lastDrag = -9; this.fov = 58; this.shot = null; this.q = []; this.fr = { s: 0, n: 0, ok: 0, skip: 12 }; this.thin = 0; }
   async start(kept = {}) {
@@ -201,7 +201,7 @@ class App {
     } else if (ms > m.cap * 1.11 && this.lv < 4) { f.ok = min(0, f.ok) - 1; if (f.ok <= -3) { f.ok = 0; if (this.t > m.till && m.bar >= this.lv) m.rest *= 3; m.bar = this.lv; m.till = this.t + m.rest; this.level(this.lv + 1); }
     } else if (ms < m.cap * 1.055) { f.ok = max(0, f.ok); if (this.lv > 0 && ++f.ok >= 3 && (this.lv - 1 > m.bar || this.t > m.till)) { f.ok = 0; this.level(this.lv - 1); } } else f.ok = 0;
   }
-  level(i) { const [, fx, l] = LV[this.lv = i], v = this.view, q = THIN[l]; v.fx = fx; this.resize(); if (this.thin !== l) { this.thin = l; this.cat.dense(q); for (const a of Object.values(this.areas)) a.dense && a.dense(q); } this.fr.skip = 8; try { localStorage.setItem('cat-pace', min(i, 4)); } catch { } }
+  level(i) { const [, fx, l] = LV[this.lv = i], v = this.view, q = THIN[l]; v.fx = fx; this.resize(); if (this.thin !== l) { this.thin = l; this.cat.dense(q); for (const a of Object.values(this.areas)) a.dense && a.dense(q); } this.fr.skip = 8; try { localStorage.setItem('cat-pace-2', min(i, 4)); } catch { } }
 }
 const app = window.app = new App(), hot = window.claude?.hot; hot?.snapshot?.(() => ({ told: app.told, known: [...app.known], lights: [...app.lights], done: app.done }));
 const boot = d => app.start(d || {}).catch(e => { console.error(e); const w = 'This browser can’t draw him in 3D, but the film still plays.'; window.LOST ? window.LOST(w) : $('#doing').textContent = w; }); if (!window.HOLD) hot?.ready ? hot.ready(boot) : boot(hot?.data);
