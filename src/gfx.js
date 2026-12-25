@@ -194,7 +194,7 @@ const fl = v => Number.isInteger(v) ? v + '.' : String(v);
 export const grain = (k, sc, st, rv = .1, av = .1) => `fine(s.N,s.G,s.ro,s.alb,QQ,${fl(k)},vec2(${[].concat(sc).map(fl).join()}),${fl(st)},${fl(rv)},${fl(av)});`;
 /** the same surface, reading light kept at its corners */
 export const baked = (m, extra = {}) => { const k = 'b' + Object.keys(extra).join(); return m.userData[k] ||= mat({ ...m.userData.o, defs: { ...m.userData.o.defs, BAKE: 1, ...extra } }); };
-const now = () => performance.now(), wait = t => new Promise(q => setTimeout(q, t)), BATCH = 12, FLY = 6;
+const now = () => performance.now(), wait = t => new Promise(q => setTimeout(q, t)), BATCH = 12, FLY = 6, PATIENCE = 9000;
 /** how far the bit of him at P has come since the last frame: nine balls that follow his body say so */
 const MOVED = `/** how far, in uv, as a lock of hair wrote it down */
 vec2 told(float a,vec2 px){uint h=(packHalf2x16(vec2(a,0.))&0x7fffu)-1024u;vec2 s=vec2(float(h&127u),float(h>>7))/63.-1.;return sign(s)*s*s*16.*px;}
@@ -273,21 +273,21 @@ float n=h13(vec3(gl_FragCoord.xy,sd))+h13(vec3(gl_FragCoord.yx,sd+9.))-1.;float 
   every(o, seen = () => true) { const l = []; for (const s of [].concat(o)) s.traverse(m => { if (m.material && seen(m)) l.push([m, s]); }); return l; }
   /** first the shaders.  The chip can take in several side by side if it is handed them all before it is asked to join any */
   async learn(o, say = () => { }, only = null) {
-    const r = this.r, gl = r.getContext(), P = r.info.programs, side = r.extensions.has('KHR_parallel_shader_compile'), all = this.every(o, only || undefined); let T0 = now(), fly = [], join = [], t = T0, n = 0, size = BATCH;
-    const go = () => { join.forEach(p => gl.linkProgram(p)); join = []; }, turn = async w => { await say(n / all.length); await (w ? wait(w) : breath()); t = now(); }, land = async k => { if (side) for (;;) { const a = now(), m = fly.length; fly = fly.filter(p => !p.isReady()); if (fly.length < m) T0 = a; if (now() - a > 60) size = Math.max(1, size >> 1); if (fly.length <= k || now() - T0 > 3e4) break; await turn(8); } else while (fly.length > k) { fly.shift().getUniforms(); if (now() - t > 40) await turn(0); } };
+    const r = this.r, gl = r.getContext(), P = r.info.programs, side = r.extensions.has('KHR_parallel_shader_compile'), all = this.every(o, only || undefined); let fly = [], join = [], t = now(), n = 0, size = BATCH;
+    const go = () => { join.forEach(p => gl.linkProgram(p)); join = []; this.step = now(); }, turn = async w => { await say(n / all.length); await (w ? wait(w) : breath()); t = now(); }, land = async k => { if (side) while (!this.blind) { const a = now(), m = fly.length; fly = fly.filter(p => !p.isReady()); if (fly.length < m) this.step = a; if (now() - a > 60) size = Math.max(1, size >> 1); if (fly.length <= k) return; if (a - this.step > PATIENCE) this.blind = 1; else await turn(8); } while (fly.length > k) { fly.shift().getUniforms(); if (now() - t > 40) await turn(0); } };
     for (const [m, s] of all) {
       const k = P.length; if (side) gl.linkProgram = p => join.push(p); try { r.compile(m, this.cam, s); } finally { if (side) delete gl.linkProgram; } n++; for (let i = k; i < P.length; i++) fly.push(P[i]);
       if (join.length >= size) { go(); await turn(0); await land(Math.min(FLY, size)); } else if (!side) await land(0); if (now() - t > 40) { go(); await turn(0); }
     }
     go(); await land(0);
   }
-  /** Wait until the chip has done everything it was given.  A phone that is handed too much in one go does not get slow: it stops, and drops the page */
-  async rest(most = 5000) { const gl = this.r.getContext(), t = now(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!f) return wait(0); do await wait(0); while (now() - t < most && !gl.isContextLost() && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED); gl.deleteSync(f); }
+  /** Wait until the chip has done everything it was given.  A phone that is handed too much in one go does not get slow: it stops, and drops the page.  A chip that never answers is not asked again: a short pause has to do */
+  async rest(most = 3000) { const gl = this.r.getContext(); if (this.mute) return wait(40); const t = now(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!f) return wait(20); for (;;) { await wait(0); if (gl.isContextLost() || gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED) break; if (now() - t > most) { this.mute = 1; break; } } gl.deleteSync(f); }
   /** and the things themselves: each drawn once where nobody sees, a few at a time, as soon as its shader is there.  only: which of them; put: also what is put away for now */
   async meet(o, say = () => { }, to = null, only = null, put = false) {
     const r = this.r, c = this.cam, met = to ? new WeakSet() : this.met ||= new WeakSet(), out = m => { for (let q = m; q; q = q.parent) if (!q.visible) return true; return false; }, all = this.every(o, m => !met.has(m) && (!only || only(m)) && (put || !out(m))), seen = new Set(), set = m => [].concat(m.material).every(x => { const p = r.properties.get(x).currentProgram; return p && p.isReady(); }); let t = now(), n = 0, k = 0;
     for (const [m, s] of all) {
-      for (const T0 = now(); !set(m) && now() - T0 < 2e4;) { await say(n / all.length); await wait(8); t = now(); }
+      for (const T0 = now(); !this.blind && !set(m);) { if (now() - Math.max(T0, this.step || 0) > PATIENCE) { this.blind = 1; break; } await say(n / all.length); await wait(8); t = now(); }
       const q = c.layers.mask, off = []; if (put) for (let q = m; q; q = q.parent) if (!q.visible) { off.push(q); q.visible = true; } c.layers.set(30); m.layers.enable(30); r.setRenderTarget(to ? to() : this.rt.main); r.render(s, c); m.layers.disable(30); c.layers.mask = q; for (const q of off) q.visible = false; n++; met.add(m); if (!seen.has(m.material)) { seen.add(m.material); k++; }
       if (k > (put ? 0 : 2) || now() - t > 16) { await say(n / all.length); await this.rest(); t = now(); k = 0; }
     }
