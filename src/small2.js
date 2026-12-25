@@ -1,7 +1,7 @@
 // Under the sofa, and the city of presents: what lives there, what moves, what she does about it.
 import * as T from 'three';
 import { Geo, rng, PI, TAU, cos, sin, abs, min, max, exp, hypot, clamp, mix, S3, norm, linspace } from './lib.js';
-import { G, u, V3, mat } from './gfx.js';
+import { G, u, V3, mat, sources } from './gfx.js';
 import * as P from './props.js';
 import { paint } from './extras.js';
 import { mesh } from './build.js';
@@ -40,6 +40,9 @@ export class Under extends Small {
       { id: 'pencil', name: 'The long green one', say: 'This was a tree, too.', at: v(2.5, .68, .3), stand: v(2.45, .61, .288), r: .4, act: async () => { M.dir = .60; await w(.4); M.settle('sit'); await w(2.2); } }];
   }
   shape() { const S = super.shape(); S.dyn = [new Thing(this.tie)]; return S; }
+  /** what light there is comes in low, under the fringe, from the fire on the other side of the room */
+  enter(app) { super.enter(app); sources([0, [0, 6.6, .55, 1]]); }
+  keys(p) { const K = this.keys_ ||= [[V3(), .55, .85, 1]]; K[0][0].set(p.x * .5 - 1.0, 6.3, .55); return K; }
   low() { return 0; }
   live(dt, t, app) { const p = app.M.p, f = 1 + .05 * sin(t * 7.1) + .04 * sin(t * 12.7), b = this.bz ? (sin(t * 40) > 0 ? .2 : 1.3) : 1 + .04 * sin(t * 23); this.bulb.value += (b - this.bulb.value) * min(1, dt * 20); this.str[1] = 1.5 * f; this.str[2] = this.bulb.value; GLem(1); G.uKL.value[0].set(p.x * .5 - 1.0, 6.3, .55, 2.1); G.uKC.value[0].set(38 * f, 17.5 * f, 6.2 * f); G.uKL.value[1].set(p.x, -6.3, .6, 2.6); G.uKC.value[1].set(1.1, 1.7, 3.0); const q = this.W.GLOW; G.uKL.value[2].set(q[0], q[1], q[2] + .05, .10); G.uKC.value[2].set(.20, .105, .036).multiplyScalar(this.bulb.value); G.uKd.value = .55; for (const o of this.bun) { o.tick(dt, this, p, this.stare); this.light.field.at(o.o.position, this._g, o.sh); } }
 }

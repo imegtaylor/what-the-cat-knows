@@ -21,7 +21,13 @@ Then open http://localhost:4000. `npm run build` puts the finished site in `publ
 - `src/hub.js`, `small.js`, `small2.js`, `yard.js` and `term.js` are the other places. `ending.js` is what they find when they come downstairs.
 - `src/guide.js` is the gold paw, the dots and the tips.
 - `src/solid.js` and `nav.js` keep him from walking through things.
-- `src/gfx.js` is the picture: light, shade, lens and colour.
+- `src/gfx.js` is the picture: light, shade, reflections, lens and colour. `src/paint.js` paints the boards, the rug and the fine grain that everything else shares.
+
+## How the picture is made
+
+Each place carries its own light, worked out beforehand and split into four sorts (lamps, fire, tree, moon), so that each can flicker or dim on its own. On top of that, each frame adds his own shadow from the two brightest lights, a shadow map of everything the moon falls on, what the polished floor and the ice reflect, and the haze round every lamp. Shiny things also see a picture of their surroundings, taken once when the place is made.
+
+The last few frames are then laid over each other to smooth the edges, and a lens adds its focus, glow, motion blur and film-like colour. `pace()` in `src/app.js` measures how long frames take and gives up sharpness first, then effects, then hairs, until the page runs smoothly. It remembers where it settled.
 
 ## Light and fur
 

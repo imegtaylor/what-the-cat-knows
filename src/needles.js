@@ -6,14 +6,14 @@ function twig(seed, nn, fat) { const r = rng(seed), g = new Geo(), L = .125, ben
 export const FIR = { nn: 46, fat: 1.75, kinds: 4 };
 /** list: {P:[[pos,dir,size,roll]...], M: matrix, bulbs:[[x,y,z,strength,colour]...]} ; lit: bytes per shoot, or null */
 export const needles = (...a) => atOnce(needlesBySteps(...a));
-export function* needlesBySteps(lists, lit, { glow = u(1), cast = u(.0011), wake = 'float wake(vec3 p){return 1.;}', uni = {}, cols = [[1, .60, .26], [.36, .74, 1], [1, .44, .62]], grow = 1.16, scale = 1 } = {}) {
+export function* needlesBySteps(lists, lit, { glow = u(1), cast = u(.0011), wake = 'float wake(vec3 p){return 1.;}', uni = {}, cols = [[1, .60, .26], [.36, .74, 1], [1, .44, .62]], grow = 1.16, scale = 1, tone = [1, 1, 1] } = {}) {
   const r = rng(77), all = []; let id = 0; for (const { P, M, bulbs } of lists) { const cell = .16 * scale, H = new Map(), key = (a, b, c) => ((a + 1024) * 2048 + b + 1024) * 2048 + c + 1024, W = bulbs.map(b => { const v = new T.Vector3(b[0], b[1], b[2]); M && v.applyMatrix4(M); return [v.x, v.y, v.z, b[3], b[4] || 0]; }); W.forEach((b, i) => { const k = key(...[0, 1, 2].map(c => Math.floor(b[c] / cell))); (H.get(k) || H.set(k, []).get(k)).push(i); });
     for (const [p, d, s, roll = 0] of P) { if (id % 400 === 399) yield; const v = new T.Vector3(...p), e = new T.Vector3(...d); let k = s * grow; if (M) { v.applyMatrix4(M); e.transformDirection(M); k *= M.getMaxScaleOnAxis(); } const c = [v.x + e.x * .06 * k, v.y + e.y * .06 * k, v.z + e.z * .06 * k], ci = c.map(x => Math.floor(x / cell)); let best = 1e9, bi = -1; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let q = -1; q <= 1; q++) for (const j of H.get(key(ci[0] + a, ci[1] + b, ci[2] + q)) || []) { const w = W[j], D = (w[0] - c[0]) ** 2 + (w[1] - c[1]) ** 2 + (w[2] - c[2]) ** 2; if (D < best) { best = D; bi = j; } } all.push({ v, e, k, roll, b: bi < 0 ? null : W[bi], id: id++, c }); } }
   for (let i = all.length - 1; i > 0; i--) { const j = r.i(i + 1); [all[i], all[j]] = [all[j], all[i]]; } yield; const grp = new T.Group(), K = FIR.kinds;
-  const mat = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { ...G, uGlow: glow, uCast: cast, uBC: u(cols.map(c => new T.Vector3(...c))), uFat: u(1), uScl: u(scale), ...uni }, defines: lit ? { BAKE: 1 } : {},
-    vertexShader: `in vec4 aux,iA,iX,iY,iB;\n#ifdef BAKE\nin vec4 iL,iT;\n#endif\nout vec3 vC;uniform float uGlow,uCast,uFat,uScl;uniform vec3 uBC[3];${COMMON}${LIGHT}${wake}
+  const mat = new T.ShaderMaterial({ glslVersion: T.GLSL3, side: T.DoubleSide, uniforms: { ...G, uGlow: glow, uCast: cast, uBC: u(cols.map(c => new T.Vector3(...c))), uFat: u(1), uScl: u(scale), uTone: u(new T.Vector3(...tone)), ...uni }, defines: lit ? { BAKE: 1 } : {},
+    vertexShader: `in vec4 aux,iA,iX,iY,iB;\n#ifdef BAKE\nin vec4 iL,iT;\n#endif\nout vec3 vC;uniform float uGlow,uCast,uFat,uScl;uniform vec3 uBC[3],uTone;${COMMON}${LIGHT}${wake}
 void main(){vec3 X=iX.xyz,Y=iY.xyz,Z=cross(X,Y),p=position*vec3(1.,uFat,uFat)*iA.w,P=iA.xyz+X*p.x+Y*p.y+Z*p.z,N=normalize(X*normal.x+Y*normal.y+Z*normal.z),V=normalize(uEye-P);gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);if(dot(N,V)<0.)N=-N;
-float to=aux.x,rn=iX.w;vec3 a=to<.6?mix(vec3(.012,.034,.016),vec3(.024,.062,.026),to/.6):mix(vec3(.024,.062,.026),vec3(.060,.115,.038),(to-.6)/.4);a*=.8+.65*rn;if(aux.z>.5)a=vec3(.075,.045,.028);
+float to=aux.x,rn=iX.w;vec3 a=to<.6?mix(vec3(.012,.034,.016),vec3(.024,.062,.026),to/.6):mix(vec3(.024,.062,.026),vec3(.060,.115,.038),(to-.6)/.4);a*=(.8+.65*rn)*uTone;if(aux.z>.5)a=vec3(.075,.045,.028);
 #ifdef BAKE
 vec4 l=iL*iL;vec3 e=(l.x*uG[0]+l.y*uG[1]+l.z*uG[2]*uGlow+l.w*uG[3])*iT.rgb*2.+uSH[0]*.12;vec3 E=e*(.72+.5*N.z*.5+.28*dot(N,X));
 #else

@@ -16,7 +16,8 @@ if(sn<.01&&st<.01&&wd<.01&&abs(s.G.z)<.25){vec2 w_=vec2(abs(s.G.x)>abs(s.G.y)?vP
 #endif
 if(sn>.01){float n_=fbm(vO*9.,4),m_=fbm(vO*46.,3);s.alb=mix(s.alb,vec3(.80,.86,.96)*(.86+.12*n_+.08*m_),sn);s.N=bump(s.G,s.P,(n_*.020+m_*.0035)*sn,1.);s.ro=.9;s.sp=.15;vec3 h_=h33(floor(vO*180.));s.em=vec3(.8,.9,1.)*step(.97,h_.x)*pow(sat(dot(normalize(h_-.5),normalize(s.V+vec3(.2,.1,.6)))),20.)*.35*sn;}
 if(st>.01){float n_=fbm(vO*13.,5),m_=fbm(vO*70.,3);s.alb=mix(s.alb,q_*(.45+1.1*n_)*(.8+.4*m_)*mix(vec3(1.),vec3(1.05,1.,.92),n_),st);s.N=bump(s.G,s.P,(n_*.050+m_*.006)*st,1.);s.sp=.2;}
-if(wd>.01){vec3 e_=abs(s.G.z)<.6?vec3(38.,38.,3.2):vec3(4.,30.,30.);float g_=fbm(vO*e_,4),f_=vn(vO*e_*5.);s.alb=mix(s.alb,q_*(.55+.75*g_)*(.86+.28*f_),wd);s.N=bump(s.G,s.P,(g_*.0030+f_*.0006)*wd,1.);s.ro=mix(s.ro,.62,wd);}}
+if(wd>.01){vec3 e_=abs(s.G.z)<.6?vec3(38.,38.,3.2):vec3(4.,30.,30.);float g_=fbm(vO*e_,4),f_=vn(vO*e_*5.);s.alb=mix(s.alb,q_*(.55+.75*g_)*(.86+.28*f_),wd);s.N=bump(s.G,s.P,(g_*.0030+f_*.0006)*wd,1.);s.ro=mix(s.ro,.62,wd);}
+fine(s.N,s.G,s.ro,s.alb,QQ,wd>.5?3.:st>.5?4.:sn>.5?1.:0.,vec2(3.4),wd>.5?.45:st>.5?.55:.26,.24,wd>.5?.28:.10);}
 if(k>.5&&k<1.5){s.ro=.26;s.sp=1.;s.coat=.5;}else if(k>1.5&&k<2.5){s.alb=vA.rgb;s.me=1.;s.ro=OTR;s.sp=1.;}if(k>2.9){s.em=vA.rgb*(k-2.)*uEm;s.alb*=.10;s.ro=.3;s.w=.2;}` });
 let PM = null; const pm = () => PM ||= paint();
 /** greenery on a wire */

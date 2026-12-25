@@ -1,6 +1,6 @@
 // Boards and carpet, painted into pictures once while the page loads, so that the phone need not think about wood grain sixty times a second.
 import * as T from 'three';
-import { pass, u } from './gfx.js';
+import { G, pass, u } from './gfx.js';
 export async function tile(view, w, h, body, { wrap = T.RepeatWrapping, srgb = false } = {}) {
   const mk = () => new T.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: wrap, wrapT: wrap, anisotropy: Math.min(8, view.r.capabilities.getMaxAnisotropy()) }), a = mk(), n = mk(), fs = k => `uniform vec2 px;${body}void main(){${k ? 'float a,b,c,r;vec3 x;surf(uv0,x,r,a);surf(uv0+vec2(px.x,0.),x,r,b);surf(uv0+vec2(0.,px.y),x,r,c);vec2 g=vec2(b-a,c-a)*uH;vec3 m=normalize(vec3(-g,1.));o0=vec4(m*.5+.5,1.);' : 'vec3 c;float r,h;surf(uv0,c,r,h);o0=vec4(sqrt(clamp(c,0.,1.)),r);'}}`;
   const A = pass(fs(0), { px: u(new T.Vector2(1 / w, 1 / h)), uH: u(1) }, { noise: 1 }), N = pass('uniform float uH;' + fs(1), { px: u(new T.Vector2(1 / w, 1 / h)), uH: u(1) }, { noise: 1 }); await view.ready([A, N]); view.blit(A, a); view.blit(N, n); return { a: a.texture, n: n.texture };
@@ -8,3 +8,23 @@ export async function tile(view, w, h, body, { wrap = T.RepeatWrapping, srgb = f
 export const BOARDS = `void surf(vec2 v,out vec3 c,out float ro,out float ht){vec2 q2=v*vec2(1.9,1.98);vec3 q=vec3(q2,0.);const float W=.165,L=1.9;float r=q.y/W,row=mod(floor(r),12.),fy=fract(r),fx=fract(q.x/L);vec3 rn=h33(vec3(5.,row,1.)),p=vec3(fx*L,q.y,0.)+rn*vec3(9.,5.,3.);float wp=fbm(p*vec3(.99,12.1,1.1),3),gr=fbm((p+vec3(0.,wp*.03,0.))*vec3(2.2,64.,1.),5),k=gr*.75+(sin(wp*58.)+1.)*.11,po=vn(p*vec3(26.,900.,1.));
 c=mix(vec3(.088,.046,.022),vec3(.175,.098,.050),sat((k-.28)/.22));c=mix(c,vec3(.275,.165,.088),sat((k-.5)/.2));c=mix(c,vec3(.34,.215,.122),sat((k-.7)/.16));c*=.72+.52*rn.x;c=mix(c,c*vec3(1.06,.98,.90),rn.y);c=mix(c,vec3(.045,.022,.011),ss(.62,.75,po)*.5);float e=min(min(fy,1.-fy)*W,min(fx,1.-fx)*L);c=mix(vec3(.010,.006,.004),c,ss(.0004,.0022,e));ro=.24+vn(q*3.1)*.10+gr*.12;ht=(ss(0.,.0055,e)*1.5+gr*.12-po*.05)*1.15;}`;
 export const CARPET = `void surf(vec2 v,out vec3 c,out float ro,out float ht){vec2 q0=v*vec2(1.45,.95),s2=vec2(1.45,.95),k=vec2(.0056,.0046);vec2 q=q0+(vec2(fbm(vec3(q0*46.,2.),2),fbm(vec3(q0*46.,7.),2))-.5)*.0055;const float C=.42;vec2 cell=floor(q/k),f=fract((cell+.5)*k/C+.5)-.5;vec2 a=abs(f);float d=a.x+a.y,di=abs(d-.44),st=min(min(max(a.x*3.,a.y),max(a.y*3.,a.x)),max(abs(a.x-a.y)*2.6,d*.5));float tone=h12(cell*1.7),yarn=vn(vec3(cell.y*.31,cell.x*.045,4.));vec3 cr=vec3(.66,.585,.465),re=mix(vec3(.265,.030,.024),vec3(.345,.044,.030),yarn),bl=vec3(.050,.078,.092);c=mix(re,cr,1.-ss(.026,.037,di));c=mix(c,cr,1.-ss(.200,.218,st));c=mix(c,bl,1.-ss(.082,.097,st));vec2 e2=s2-abs(q);float e=min(e2.x,e2.y),zz=abs(fract((q.x+q.y)*9.)-.5);c=mix(c,mix(cr,bl,ss(.40,.45,zz+abs(e-.075)*6.)),1.-ss(.148,.153,e));c=mix(c,re,1.-ss(.019,.023,e));vec2 g=fract(q/k)-.5;float knot=exp(-dot(g*vec2(1.25,1.45),g*vec2(1.25,1.45))*2.6),fz=fbm(vec3(q0*vec2(900.,700.),1.),2);c*=(.52+.62*knot)*(.80+.34*tone)*(.86+.30*fz);c*=.90+.20*vn(vec3(q0*5.,3.));ro=.96;ht=(knot*.85+fz*.55)*1.9;}`;
+
+/** The grain of eight sorts of stuff, woven once while loading: brushed paint, plaster, linen, wood, stone, metal, paper, wool.  Red and green lean the surface, blue dulls or polishes it, alpha lightens or darkens it */
+export async function grains(view, n = 512) {
+  const t = new T.WebGLArrayRenderTarget(n, n, 8, { type: T.UnsignedByteType, format: T.RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, anisotropy: Math.min(8, view.r.capabilities.getMaxAnisotropy()) });
+  const m = pass(`uniform sampler2D uNz;uniform int k;uniform float e;
+#define N(x,y) textureLod(uNz,v*vec2(x,y),0.)
+float cell(vec2 p,float n,out float id){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;id=0.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec2 g=vec2(x,y),q=mod(i+g,n);vec3 h=h33(vec3(q,7.));vec2 r=g+h.xy-f;float d=dot(r,r);if(d<a){b=a;a=d;id=h.z;}else if(d<b)b=d;}return sqrt(b)-sqrt(a);}
+vec3 stuff(vec2 v){float h=0.,r=.5,c=.5;
+if(k==0){float a=N(11.,1.).w,b=N(29.,2.).z,o=N(5.,5.).w;h=a*.9+b*.55+o*.35;r=.5+(a-.5)*.9+(N(2.,2.).x-.5)*.6;c=.5+(b-.5)*.5;}
+else if(k==1){float a=N(4.,4.).w,b=N(11.,11.).w,o=N(3.,3.).x;h=a*.9+b*.6+o*.5;r=.5+(b-.5)*.6;c=.5+(o-.5)*.5+(b-.5)*.35;}
+else if(k==2){const float n=56.;vec2 p=v*n,j=(vec2(N(7.,2.).w,N(2.,7.).w)-.5)*.55;p+=j;vec2 i=floor(p),f=fract(p);float a=sin(PI*f.x)*(.55+.45*cos(PI*(p.y+i.x))),b=sin(PI*f.y)*(.55+.45*cos(PI*(p.x+i.y+1.)));float t=N(40.,3.).z*.35+N(3.,40.).z*.35;h=max(a,b)*.8+t*.35;r=.75;c=.28+.55*max(a,b)+(N(6.,1.).w-.5)*.5+(N(1.,6.).w-.5)*.5;}
+else if(k==3){float a=N(26.,1.).w,b=N(9.,1.).x,o=N(61.,3.).z,q=ss(.50,.66,a);h=-q*.95-o*.30+b*.55;r=.42+q*.45+(b-.5)*.4;c=.55-q*.45+(b-.5)*.5;}
+else if(k==4){float a=N(5.,5.).w,b=N(13.,13.).w,o=N(2.,2.).x,q=ss(.62,.74,N(7.,7.).z);h=a*1.2+b*.8+o*.7-q*.8;r=.55+(b-.5)*.6;c=.5+(o-.5)*.6-q*.25;}
+else if(k==5){float s=0.;for(int i=0;i<5;i++){vec2 d=i==0?vec2(1.,19.):i==1?vec2(17.,3.):i==2?vec2(-13.,11.):i==3?vec2(7.,-23.):vec2(29.,5.);float x=dot(v,d);s+=pow(textureLod(uNz,vec2(x,float(i)*.21+floor(x)*0.),0.).z,9.);}h=-s*.9+N(3.,3.).x*.3;r=.42+s*.55+(N(2.,2.).w-.5)*1.1;c=.5+(N(3.,3.).w-.5)*.3;}
+else if(k==6){float id,a=cell(v*30.,30.,id),b=N(6.,6.).w;h=ss(0.,.30,a)*.55+b*.55+N(17.,17.).w*.35;r=.5+(b-.5)*.8;c=.5+(b-.5)*.35;}
+else{vec2 w=(N(5.,5.).wz-.5)*.10;vec2 q=v+w;float a=1.-abs(2.*textureLod(uNz,q*vec2(9.,9.),0.).w-1.),b=1.-abs(2.*textureLod(uNz,q.yx*vec2(17.,17.)+.3,0.).w-1.),o=N(4.,4.).w;h=a*a*.9+b*b*.6+o*.5;r=.8;c=.30+.45*a*a+.3*(o-.5)+.18*b;}
+return vec3(h,sat(r),sat(c));}
+void main(){vec3 a=stuff(uv0);float x=stuff(uv0+vec2(e,0.)).x-stuff(uv0-vec2(e,0.)).x,y=stuff(uv0+vec2(0.,e)).x-stuff(uv0-vec2(0.,e)).x;vec3 n=normalize(vec3(-vec2(x,y)*3.2,1.));o0=vec4(n.xy*.5+.5,a.y,a.z);}`, { uNz: G.uNz, k: u(0), e: u(1 / n) });
+  await view.ready([m]); for (let i = 0; i < 8; i++) { m.uniforms.k.value = i; view.blitFace(m, t, i); } return t.texture;
+}

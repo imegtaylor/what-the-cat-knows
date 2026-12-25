@@ -5,16 +5,16 @@ import { room, mats, TX, TY, FX, WX, WW, WZ0, X0, X1, Y0, Y1, ZC, HT } from './r
 import { richer, paint } from './extras.js';
 import * as P from './props.js';
 import { tess, mesh } from './build.js';
-import { mat, u } from './gfx.js';
+import { mat, u, grain } from './gfx.js';
 import { cozy, stuffs, drape } from './cozy.js';
 import { homely, homelyMats, CHAIR, LAMP2 } from './homely.js';
 export const BED = [-1.62, .30, .075], BOX = [1.86, -1.95, .35], SOFA = [0, -3.55];
 /** presents: middle, size, turn, height it stands at */
 export const GIFTS = [[[-.66, -.52], [.36, .27, .21], .35, 0], [[-.25, -.74], [.25, .25, .23], -.25, 0], [[.33, -.66], [.42, .30, .15], .12, 0], [[.37, -.64], [.23, .18, .11], -.30, .165], [[.78, -.36], [.28, .28, .32], .50, 0], [[-.95, -.12], [.25, .25, .15], .9, 0], [[-.62, -.50], [.20, .16, .10], -.15, .225], [[.06, -.98], [.18, .13, .08], .7, 0], [[.96, .06], [.33, .24, .18], -.4, 0], [[-.44, -.96], [.14, .14, .12], .25, 0], [[.62, -.86], [.15, .11, .065], -.55, 0]];
-const KNIT = c => `float a=vA.x*62.8,row=vA.y*78.,rib=abs(fract(vA.x*10.)-.5),k=abs(sin(row*3.1416+(rib-.25)*7.));s.alb=vec3(${c})*mix(.45,1.1,ss(.05,.8,k))*mix(.62,1.,ss(.0,.16,rib))*(.85+.3*vn(vP*300.));s.ro=.95;s.sp=.15;s.sheen=.6;s.N=bump(s.G,s.P,(k*.5+ss(0.,.2,rib)*.6)*.0040,1.);`;
+const KNIT = c => `float a=vA.x*62.8,row=vA.y*78.,rib=abs(fract(vA.x*10.)-.5),k=abs(sin(row*3.1416+(rib-.25)*7.));s.alb=vec3(${c})*mix(.45,1.1,ss(.05,.8,k))*mix(.62,1.,ss(.0,.16,rib))*(.85+.3*vn(vP*300.));s.ro=.95;s.sp=.15;s.sheen=.6;s.N=bump(s.G,s.P,(k*.5+ss(0.,.2,rib)*.6)*.0040,1.);${grain(7, 11, .40, 0, .2)}`;
 /** Everything in the house, one thing after another, with a pause for breath in between for whoever wants it */
 export function* houseBySteps() {
-  const D = yield* richer(yield* room({ sofa: true })), sc = D.sc, m = mats(), names = new Map(Object.entries(m).map(([k, v]) => [v, k])), pt = paint(), my = { bed: mat({ surf: KNIT('.62,.56,.46') }), throw: mat({ surf: KNIT('.70,.62,.50') }), card: mat({ defs: { GIVE: '1.75' }, surf: 'float n=fbm(vP*22.,3),f=vn(vec3(vP.x*260.,vP.y*260.,vP.z*40.));s.alb=mix(vec3(.40,.255,.140),vec3(.50,.335,.190),n)*(.92+.16*f)*mix(1.,.72,vA.x);s.ro=.9;s.sp=.25;' }) };
+  const D = yield* richer(yield* room({ sofa: true })), sc = D.sc, m = mats(), names = new Map(Object.entries(m).map(([k, v]) => [v, k])), pt = paint(), my = { bed: mat({ surf: KNIT('.62,.56,.46') }), throw: mat({ surf: KNIT('.70,.62,.50') }), card: mat({ defs: { GIVE: '1.75' }, surf: 'float n=fbm(vP*22.,3),f=vn(vec3(vP.x*260.,vP.y*260.,vP.z*40.));s.alb=mix(vec3(.40,.255,.140),vec3(.50,.335,.190),n)*(.92+.16*f)*mix(1.,.72,vA.x);s.ro=.9;s.sp=.25;' + grain(6, 4, .28, .15, .14) }) };
   // a round cushion in the warmest place in the house
   yield;
   { const g = new Geo(), R = .30; g.grid(20, 64, (i, j) => { const q = i / 19, a = TAU * j / 64, e = q * PI, r = q < .5 ? R * Math.sin(e) ** .55 : R * Math.sin(e) ** .55, z = .042 - .040 * Math.cos(e) * (1 - .55 * exp(-((r / R - 0) ** 2) * 5) * (q > .5)); return [BED[0] + r * cos(a), BED[1] + r * sin(a), z + (q > .5 ? .026 * S3(.45, .85, r / R) : 0)]; }, { wrap: true, flip: true, a: (i, j) => [j / 64 * 3.2, i / 19 * .55, 0, 0] }); D.bed = mesh(g, my.bed); sc.add(D.bed); }

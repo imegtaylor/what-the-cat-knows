@@ -1,7 +1,7 @@
 // Behind the laptop's screen: a place made of nothing but letters.  Boxes that are folders, a mouse that is an arrow, and a tree that grows when you say its name.
 import * as T from 'three';
 import { Geo, rng, PI, TAU, cos, sin, abs, min, max, exp, hypot, clamp, mix, S3, linspace } from './lib.js';
-import { G, u, V3, mat } from './gfx.js';
+import { G, u, V3, mat, sources } from './gfx.js';
 import * as P from './props.js';
 import { GL } from './extras.js';
 import { mesh } from './build.js';
@@ -70,7 +70,7 @@ export class Term {
       { id: 'back-term', label: 'exit', ink: INK.green, lz: 1.24, secret: 1, name: '', say: '', at: v(GATE[0], GATE[1], .55), stand: v(GATE[0], GATE[1] + .34), r: .5, act: async () => { M.dir = -PI / 2; await sh.type('exit'); sh.out('logout'); await w(.5); A.real(.05).then(() => A.page('house', 'laptop')); } }];
   }
   enter(app) {
-    const M = app.M, day = document.querySelector('#day').textContent; document.body.classList.add('term'); this.back = [day, document.querySelector('#goal').textContent, app.pips_ ? app.pips_.split('/').map(Number) : null]; M.set(V3(0, -4.7, 0), PI / 2); app.az = -PI / 2; app.el = this.cam.el; app.eyeK = 0; G.uEnvK.value = 0; G.uFog.value.set(.055, 0, 0, 4.5); G.uFogC.value.set(.0, .010, .004); G.uCk.value.set(0, 0, 9, 0); app.cat.un.uRim.value.set(.30, .85, .45, .55); app.cat.un.uKeep.value.x = .3; this.gz = this.gr.value = 0; this.lk = this.ln = 0; const sh = this.sh; sh.L = []; sh.cur = null; app.when(null, 'Inside the laptop. Look round, then exit');
+    sources(); const M = app.M, day = document.querySelector('#day').textContent; document.body.classList.add('term'); this.back = [day, document.querySelector('#goal').textContent, app.pips_ ? app.pips_.split('/').map(Number) : null]; M.set(V3(0, -4.7, 0), PI / 2); app.az = -PI / 2; app.el = this.cam.el; app.eyeK = 0; G.uEnvK.value = 0; G.uFog.value.set(.055, 0, 0, 4.5); G.uFogC.value.set(.0, .010, .004); G.uCk.value.set(0, 0, 9, 0); app.cat.un.uRim.value.set(.30, .85, .45, .55); app.cat.un.uKeep.value.x = .3; this.gz = this.gr.value = 0; this.lk = this.ln = 0; const sh = this.sh; sh.L = []; sh.cur = null; app.when(null, 'Inside the laptop. Look round, then exit');
     (async () => { await app.real(1.1); if (app.area !== this) return; await sh.type('whoami'); sh.out('cat', INK.white); await app.real(.35); if (app.area !== this) return; await sh.type('date'); sh.out(/9 pm/.test(day) ? 'Thu Dec 24 21:07' : /Day/.test(day) ? 'Fri Dec 25 00:07' : 'Thu Dec 24 23:07', INK.white); await app.real(.35); if (app.area !== this) return; await sh.type('ls'); sh.out([['~/ dev/', INK.blue], [' cpu', INK.red], [' mouse', INK.white], [' tail', INK.pink], [' tree', INK.green]]); if (app.area === this) sh.ready(); })();
   }
   leave() { const c = this.app.cat.un; c.uRim.value.set(0, 0, 0, 0); c.uKeep.value.x = 0; document.body.classList.remove('term'); this.app.when(...this.back); this.app.sound.fade('purr', 0); }

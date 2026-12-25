@@ -1,6 +1,6 @@
 // What makes a room somebody's: a nest by the fire, cocoa going cold on the hearth, slippers, yarn, candles, and small lights along everything.
 import { Geo, rng, PI, TAU, cos, sin, abs, min, max, exp, hypot, clamp, mix, S3, linspace, smoothPath, polygoniseBySteps, norm, T } from './lib.js';
-import { mat, u, G, COMMON } from './gfx.js';
+import { mat, u, G, COMMON, grain } from './gfx.js';
 import { FX, WX, X0, Y0, Y1, WZ0 } from './room.js';
 import * as P from './props.js';
 import { mesh } from './build.js';
@@ -8,7 +8,7 @@ const M4 = () => new T.Matrix4();
 /** soft stuff */
 export const stuffs = KNIT => ({
   nest: mat({ surf: KNIT('.74,.66,.54') }),
-  plaid: mat({ surf: `vec2 q=vA.xy*vec2(7.,7.);vec2 f=fract(q);float a=ss(.02,.05,f.x)*ss(.40,.37,f.x),b=ss(.02,.05,f.y)*ss(.40,.37,f.y),c1=ss(.60,.615,f.x)*ss(.655,.64,f.x)+ss(.72,.735,f.x)*ss(.775,.76,f.x),c2=ss(.60,.615,f.y)*ss(.655,.64,f.y)+ss(.72,.735,f.y)*ss(.775,.76,f.y);vec3 rd=vec3(.40,.034,.030),gn=vec3(.030,.095,.062),cr=vec3(.76,.68,.54);float tw=.5+.5*sin((q.x+q.y)*150.);vec3 x=mix(rd,gn,a),y=mix(rd,gn,b);x=mix(x,cr,sat(c1));y=mix(y,cr,sat(c2));s.alb=mix(x,y,mix(.30,.70,tw))*(.78+.40*vn(vP*420.))*(.86+.28*vn(vP*60.));s.ro=.97;s.sp=.12;s.sheen=.55;s.N=bump(s.G,s.P,(tw*.4+vn(vP*420.))*.0009,1.);` }),
+  plaid: mat({ surf: `vec2 q=vA.xy*vec2(7.,7.);vec2 f=fract(q);float a=ss(.02,.05,f.x)*ss(.40,.37,f.x),b=ss(.02,.05,f.y)*ss(.40,.37,f.y),c1=ss(.60,.615,f.x)*ss(.655,.64,f.x)+ss(.72,.735,f.x)*ss(.775,.76,f.x),c2=ss(.60,.615,f.y)*ss(.655,.64,f.y)+ss(.72,.735,f.y)*ss(.775,.76,f.y);vec3 rd=vec3(.40,.034,.030),gn=vec3(.030,.095,.062),cr=vec3(.76,.68,.54);float tw=.5+.5*sin((q.x+q.y)*150.);vec3 x=mix(rd,gn,a),y=mix(rd,gn,b);x=mix(x,cr,sat(c1));y=mix(y,cr,sat(c2));s.alb=mix(x,y,mix(.30,.70,tw))*(.78+.40*vn(vP*420.))*(.86+.28*vn(vP*60.));s.ro=.97;s.sp=.12;s.sheen=.55;s.N=bump(s.G,s.P,(tw*.4+vn(vP*420.))*.0009,1.);${grain(2, 11, .5, 0, .25)}` }),
   yarn: mat({ surf: `vec3 d=normalize(vA.xyz),c=vA.w<.5?vec3(.46,.030,.032):vA.w<1.5?vec3(.80,.72,.58):vA.w<2.5?vec3(.050,.150,.095):vec3(.70,.42,.16);float b=-1.;vec3 ax=vec3(1.,0.,0.),pe=vec3(0.,1.,0.);for(int i=0;i<7;i++){float f=float(i);vec3 a=normalize(vec3(sin(f*2.4+1.),cos(f*3.7),sin(f*5.1+2.)));float k=1.-abs(dot(a,d))*1.2+.13*sin(f*9.);if(k>b){b=k;ax=a;}}float w=dot(ax,d)*30.,l=abs(fract(w)-.5)*2.,h=sqrt(sat(1.-l*l));pe=normalize(cross(ax,d));float tw=.5+.5*sin(w*6.28+atan(dot(d,cross(ax,pe)),dot(d,pe))*90.);s.alb=c*mix(.30,1.08,h)*(.80+.25*tw)*(.85+.3*vn(vP*600.));s.ro=.96;s.sp=.12;s.sheen=.5;s.N=bump(s.G,s.P,(h*1.+tw*.14)*.0022,1.);` })
 });
 /** a cushion as cushions are: full in the middle, thin at the seams, with four tired corners */

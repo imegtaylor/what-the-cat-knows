@@ -1,6 +1,6 @@
 // The other half of the room: somewhere to sit, somewhere to put things, coats by the door, a clock that knows what time it is, and a portrait of the owner.
 import { Geo, rng, PI, TAU, cos, sin, abs, min, max, exp, hypot, clamp, mix, S3, interp, linspace, smoothPath, polygoniseBySteps, T } from './lib.js';
-import { mat } from './gfx.js';
+import { mat, grain } from './gfx.js';
 import { X0, X1, Y0, LIVE } from './room.js';
 import { rb, sm, pillow } from './cozy.js';
 import * as P from './props.js';
@@ -8,9 +8,9 @@ import { mesh } from './build.js';
 const M4 = () => new T.Matrix4(), rt = Math.sqrt, bulge = q => max(0, 1 - q * q);
 export const CHAIR = [-2.16, -3.38, -.74], LAMP2 = [-1.47, -3.90];
 export const homelyMats = () => ({
-  boucle: mat({ surf: 'vec2 v=vor(vP*205.);float fw=ss(.0035,.0012,max(length(dFdx(vP)),length(dFdy(vP)))),n=mix(.45,ss(.05,.80,v.x),fw),f=fbm(vP*26.,2);s.alb=vec3(.67,.61,.50)*mix(1.07,.66,n)*(.86+.28*f);s.ro=.97;s.sp=.08;s.sheen=.75;s.N=bump(s.G,s.P,(1.-n)*.0026+f*.0022,1.);' }),
+  boucle: mat({ surf: 'vec2 v=vor(vP*205.);float fw=ss(.0035,.0012,max(length(dFdx(vP)),length(dFdy(vP)))),n=mix(.45,ss(.05,.80,v.x),fw),f=fbm(vP*26.,2);s.alb=vec3(.67,.61,.50)*mix(1.07,.66,n)*(.86+.28*f);s.ro=.97;s.sp=.08;s.sheen=.75;s.N=bump(s.G,s.P,(1.-n)*.0026+f*.0022,1.);' + grain(7, 9, .85, 0, .26) }),
   shade2: mat({ uni: { uLa: LIVE.lamp }, head: 'uniform float uLa;', surf: 'float q=vA.x;s.alb=vec3(.66,.58,.46);s.ro=.9;s.sp=0.;s.em=vec3(1.,.62,.32)*mix(.50,1.16,exp(-pow((q-.42)/.34,2.)))*(1.30+.45*vn(vP*vec3(300.,300.,700.)))*uLa;s.w=.3;' }),
-  wool: mat({ surf: 'float tw=.5+.5*sin((vA.x+vA.y*(fract(vA.x*9.)<.5?1.:-1.))*620.),n=vn(vP*260.);s.alb=mix(vec3(.040,.048,.066),vec3(.085,.095,.120),tw*.55+.35*n)*(.85+.3*vn(vP*40.));s.ro=.97;s.sp=.08;s.sheen=.9;s.N=bump(s.G,s.P,(tw*.5+n)*.0008,1.);' }),
+  wool: mat({ surf: 'float tw=.5+.5*sin((vA.x+vA.y*(fract(vA.x*9.)<.5?1.:-1.))*620.),n=vn(vP*260.);s.alb=mix(vec3(.040,.048,.066),vec3(.085,.095,.120),tw*.55+.35*n)*(.85+.3*vn(vP*40.));s.ro=.97;s.sp=.08;s.sheen=.9;s.N=bump(s.G,s.P,(tw*.5+n)*.0008,1.);' + grain(2, 14, .5, 0, .3) }),
   coir: mat({ surf: `vec2 p=vA.xy;float n=vn(vP*vec3(560.,560.,80.)),f=vn(vP*vec3(120.,120.,30.));vec3 c=mix(vec3(.235,.150,.072),vec3(.430,.300,.160),n)*(.72+.5*f);float e=max(abs(p.x)-1.30,abs(p.y)-.80),bo=ss(-.030,-.006,e)*ss(.050,.026,e);vec2 q=p*vec2(1.,1.);q.x=abs(q.x);float a=length((q-vec2(0.,-.20))/vec2(.30,.23))-1.,b=length((q-vec2(.115,.24))/vec2(.095,.145))-1.,d=length((q-vec2(.315,.075))/vec2(.090,.130))-1.,k=min(a,min(b,d))*.1;k+=.012*(n-.5);s.alb=mix(c,c*vec3(.17,.17,.20),max(bo,ss(.006,-.006,k)));s.ro=.98;s.sp=.05;s.N=bump(s.G,s.P,(n*.8+f*.4)*.0032,1.);` }),
   // him, in oils, as he would like to be remembered
   oil: mat({ surf: `vec2 p=vA.xy;float br=fbm(vec3(p*vec2(5.,5.),2.),3)-.5,b2=fbm(vec3(p.x*24.+br*8.,p.y*9.,5.),2)-.5,b3=vn(vec3(p*vec2(90.,34.),1.))-.5;p+=.018*vec2(b2,br);float X=abs(p.x);
