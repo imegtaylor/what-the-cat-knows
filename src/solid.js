@@ -104,11 +104,25 @@ export function inTheWay(app, cars) {
   const M = app.M, R = app.cat.rig; if (M.mode === 'air') return false;
   for (const c of cars) { const e = c.o.matrixWorld, m = e.elements, s = hypot(m[0], m[1], m[2]), L = (c.b.max.x - c.b.min.x) * s; if (hypot(m[12] - M.p.x, m[13] - M.p.y) > .7 + L) continue; I1.copy(e).invert(); for (const [b, p] of LOWS) { R.at(b, p, v1).applyMatrix4(M.W); v2.copy(v1).applyMatrix4(I1); if (v2.z > c.b.max.z + .02 / s) continue; if (v2.x > c.b.min.x - .02 / s && v2.x < c.b.max.x + (c === cars[0] ? .12 + .10 * L : .02) / s && abs(v2.y) < c.b.max.y + .035 / s) return true; } } return false;
 }
-/** and he goes over it, or waits until it has gone by; true while he is busy with that */
+/** which way is clear of the nearest carriage */
+const clear = (M, cars, turn) => { const R = 1.2 * M.scale, o = {}; let b = 0, x = -cos(M.yaw), y = -sin(M.yaw); for (const c of cars) { const d = c.ball(M.p.x, M.p.y, M.p.z + .10 * M.scale, R, o), l = hypot(o.x, o.y); if (d > b && l > 1e-6) { b = d; x = o.x / l; y = o.y / l; } } const c = cos(turn), s = sin(turn); return [x * c - y * s, x * s + y * c]; };
+/** somewhere near by, on the same floor, that no carriage comes close to, and that he can reach in one leap */
+const refuge = (area, M, cars) => { const k = M.scale, nav = area.nav, S = area.S, z = M.p.z; let b = 1e9, best = null; for (let r = .34; r < 1.15; r += .09) for (let i = 0; i < 16; i++) { const a = i * PI / 8, x = M.p.x + r * k * cos(a), y = M.p.y + r * k * sin(a), c = nav.cell(x, y), h = c < 0 ? NaN : nav.H[c]; if (!(abs(h - z) < .09) || cars.some(q => q.ball(x, y, h + .10 * k, .46 * k, null))) continue; const w = r + .25 * abs(sin((a - M.yaw) / 2)); if (w >= b || S.arc && !S.arc({ x: M.p.x, y: M.p.y, z }, { x, y, z: h })) continue; b = w; best = v3(x, y, h); } return best; };
+/** and he goes over it, or waits until it has gone by; true while he is busy with that.  If it cannot go by because of him, he takes a few steps back */
 export function goOver(area, A, Q, ux, uy, d, cars) {
   const M = A.M, k = M.scale, L = min(d + .12 * k, .50 * k), nav = area.nav; let s0 = 9, s1 = -1, tall = 0; if (abs(M.p.z - (area.S.gf ? area.S.gf(M.p.x, M.p.y) : 0)) > .12) return false;
   for (const c of cars) { const e = c.o.matrixWorld, m = e.elements, s = hypot(m[0], m[1], m[2]); if (hypot(m[12] - M.p.x, m[13] - M.p.y) > .9 + (c.b.max.x - c.b.min.x) * s) continue; I1.copy(e).invert(); v1.set(M.p.x, M.p.y, m[14] + .05).applyMatrix4(I1); v2.set(M.p.x + ux * L, M.p.y + uy * L, m[14] + .05).applyMatrix4(I1); let u = 0, w = 1; for (const [p, q, lo, hi] of [[v1.x, v2.x, c.b.min.x - .05 / s, c.b.max.x + .05 / s], [v1.y, v2.y, c.b.min.y - .06 / s, c.b.max.y + .06 / s]]) { const r = q - p; if (abs(r) < 1e-9) { if (p < lo || p > hi) { u = 2; break; } continue; } const a = (lo - p) / r, b = (hi - p) / r; u = max(u, min(a, b)); w = min(w, max(a, b)); } if (u < w) { s0 = min(s0, u * L); s1 = max(s1, w * L); tall = max(tall, c.b.max.z * s); } }
-  if (s1 < 0) return false; const g = Q[Q.length - 1], to = Math.atan2(uy, ux), off = Math.atan2(sin(to - M.yaw), cos(to - M.yaw)); if (abs(off) > .3) { M.steer(M.yaw, 0); M.dir = to; return true; } if (s0 > .30 * k) return false; const step = Q[0]; step.t = A.t;
+  const H = area.held ||= { a: -9, b: -9, till: -9, n: 0 }, now = A.t;
+  if (now < H.till) { const [x, y] = clear(M, cars, [0, .9, -.9, 1.6, -1.6][H.n % 5]), v = .26 * k * min(1, (H.till - now) * 4); M.slide(x * v, y * v); Q[0].t = now; Q[0].near = 9; return true; }
+  if (s1 < 0) return false; if (now - H.b > .6) { H.a = now; if (now - H.b > 6) H.n = 0; } H.b = now;
+  // he cannot turn round sitting down
+  if (M.mode === 'pose') { if (abs(M.cur.pr) > .6) M.settle('crouch', 6.5); else M.stand(); Q[0].t = now; }
+  if (now - H.a > 1.2 && inTheWay(A, cars)) {
+    // stepping back did not help, twice: out of there in one leap
+    if (H.n >= 2) { const q = refuge(area, M, cars); if (q) { const e = Q[Q.length - 1]; H.n = 0; H.a = H.b = now; M.steer(M.yaw, 0); A.sound.whoosh(); M.jump(q, { high: .12 }).then(() => { if (A.path === Q) A.path = A.plan(e.x, e.y, e.z) || Q; }); return true; } }
+    H.till = now + 1.15; H.n++; H.a = now; return true;
+  }
+  const g = Q[Q.length - 1], to = Math.atan2(uy, ux), off = Math.atan2(sin(to - M.yaw), cos(to - M.yaw)); if (abs(off) > .3) { M.steer(M.yaw, 0); M.dir = to; Q[0].t = now; return true; } if (s0 > .30 * k) return false; const step = Q[0]; step.t = A.t;
   if (tall < .2) for (let r = s1 + .17 * k; r < s1 + .60 * k; r += .05 * k) { const x = M.p.x + ux * r, y = M.p.y + uy * r, c = nav.cell(x, y), z = c < 0 ? NaN : nav.H[c]; if (!(abs(z - M.p.z) < .09)) continue; M.steer(M.yaw, 0); if (M.v > .25 && s0 > .16) return true; A.sound.whoosh(); M.jump(v3(x, y, z), { high: .13 }).then(() => { if (A.path === Q) { const n = A.plan(g.x, g.y, g.z); A.path = n || Q; } }); return true; }
   M.steer(M.yaw, 0); return true;
 }

@@ -17,7 +17,7 @@ Then open http://localhost:4000. `npm run build` puts the finished site in `publ
 
 - `src/app.js` is the loop, the camera, and what a tap means.
 - `src/body.js`, `cat.js`, `rig.js`, `mover.js` and `charm.js` are the cat: his shape, his coat, his bones, how he walks, and what happens when you pet him.
-- `src/room.js`, `cozy.js`, `homely.js` and `house.js` are the living room. `areas_house.js` is everything he can get into there.
+- `src/room.js`, `cozy.js`, `homely.js` and `house.js` are the living room, and `fire.js` is the fire. `areas_house.js` is everything he can get into there.
 - `src/hub.js`, `small.js`, `small2.js`, `yard.js` and `term.js` are the other places. `ending.js` is what they find when they come downstairs.
 - `src/guide.js` is the gold paw, the dots and the tips.
 - `src/solid.js` and `nav.js` keep him from walking through things.
@@ -25,9 +25,17 @@ Then open http://localhost:4000. `npm run build` puts the finished site in `publ
 
 ## How the picture is made
 
-Each place carries its own light, worked out beforehand and split into four sorts (lamps, fire, tree, moon), so that each can flicker or dim on its own. On top of that, each frame adds his own shadow from the two brightest lights, a shadow map of everything the moon falls on, what the polished floor and the ice reflect, and the haze round every lamp. Shiny things also see a picture of their surroundings, taken once when the place is made.
+**Light.** In the living room the fire, the two lamps and the moon are followed live, and each throws real shadows: `cast()` in `src/housescene.js` takes the pictures those shadows are read from, and takes them again when something big moves. What bounces off the walls, and the glow of the tree, is worked out beforehand and stored in `public/light`. The other places use stored light, with a live shadow map for the moon or the main lamp.
 
-The last few frames are then laid over each other to smooth the edges, and a lens adds its focus, glow, motion blur and film-like colour. `pace()` in `src/app.js` measures how long frames take and gives up sharpness first, then effects, then hairs, until the page runs smoothly. It remembers where it settled.
+**Fur.** `COMB` in `src/cat.js` works out every lock of hair once a frame: how it was groomed, which tuft it leans into, how it sways, and what light reaches it. Then each lock is drawn as a wisp of finer hairs.
+
+**Sharpness.** Each frame is drawn smaller than the screen and looks a hair's breadth aside from the last. The frames are then put together into one picture at the screen's own resolution (`taa` in `src/gfx.js`). Every lock says how far it has moved, so he stays sharp while he walks. A lens adds focus, glow, motion blur and film-like colour.
+
+**Pace.** `pace()` in `src/app.js` measures how long frames take and steps through seven levels: sharpness first, then effects, then hairs. It remembers where it settled.
+
+## How he moves
+
+`src/mover.js` follows what animators say about cats. His head stays level while his body works under it. His shoulder blades rise. His ears turn first, then his eyes, then his head. His tail hears about everything last. Before a big jump he crouches and wiggles.
 
 ## Light and fur
 
