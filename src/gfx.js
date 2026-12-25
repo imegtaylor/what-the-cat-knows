@@ -2,6 +2,8 @@
 import * as T from 'three';
 import { breath } from './lib.js';
 T.ColorManagement.enabled = false;
+/** a phone that did not get to the end of loading last time is asked for less this time (0: everything; 1, 2: less and less) */
+export const EASY = typeof window === 'undefined' || !window.LOAD ? 0 : window.LOAD.easy | 0;
 export const u = v => ({ value: v }), arr = (n, f) => Array.from({ length: n }, (_, i) => f(i)), V3 = (...a) => new T.Vector3(...a), V4 = (...a) => new T.Vector4(...a);
 export const COMMON = /* glsl */`
 #define PI 3.14159265
@@ -50,10 +52,10 @@ vec3 fogged(vec3 c,vec3 P){float d=distance(P,uEye);float f=1.-exp(-max(0.,d-uFo
 /** light that comes straight from a lamp, and what stands in its way.  `reach` reads how far each lamp's light gets in some direction, out of pictures drawn from where it hangs */
 export const LAMPS = /* glsl */`
 #ifndef BT
-#define BT 3
-#define HT 5
-#define MB 5
-#define MH 7
+#define BT ${EASY ? 2 : 3}
+#define HT ${EASY ? 3 : 5}
+#define MB ${EASY ? 3 : 5}
+#define MH ${EASY ? 4 : 7}
 #endif
 uniform int uDn;uniform vec4 uDp[4],uDc[4],uSs;uniform vec3 uDa;uniform vec2 uMnS;uniform highp sampler2DArray uDs;uniform highp sampler2D uMn;uniform mat4 uMnM;uniform vec4 uMnK;
 float reach(int i,vec3 d){vec3 a=abs(d);float m;int f;vec2 q;if(a.x>=a.y&&a.x>=a.z){f=d.x>0.?0:1;m=a.x;q=d.yz;}else if(a.y>=a.z){f=d.y>0.?2:3;m=a.y;q=d.xz;}else{f=d.z>0.?4:5;m=a.z;q=d.xy;}return textureLod(uDs,vec3(q/m*.5+.5,float(i*6+f)),0.).r;}
@@ -192,8 +194,6 @@ const fl = v => Number.isInteger(v) ? v + '.' : String(v);
 export const grain = (k, sc, st, rv = .1, av = .1) => `fine(s.N,s.G,s.ro,s.alb,QQ,${fl(k)},vec2(${[].concat(sc).map(fl).join()}),${fl(st)},${fl(rv)},${fl(av)});`;
 /** the same surface, reading light kept at its corners */
 export const baked = (m, extra = {}) => { const k = 'b' + Object.keys(extra).join(); return m.userData[k] ||= mat({ ...m.userData.o, defs: { ...m.userData.o.defs, BAKE: 1, ...extra } }); };
-/** a phone that did not get to the end of loading last time is asked for less this time (0: everything; 1, 2: less and less) */
-export const EASY = typeof window === 'undefined' || !window.LOAD ? 0 : window.LOAD.easy | 0;
 const now = () => performance.now(), wait = t => new Promise(q => setTimeout(q, t)), BATCH = 12, FLY = 6;
 /** how far the bit of him at P has come since the last frame: nine balls that follow his body say so */
 const MOVED = `/** how far, in uv, as a lock of hair wrote it down */

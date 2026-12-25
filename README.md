@@ -25,7 +25,7 @@ Then open http://localhost:4000. `npm run build` puts the finished site in `publ
 
 ## How the picture is made
 
-**Light.** In the living room the fire, the two lamps and the moon are followed live, and each throws real shadows: `cast()` in `src/housescene.js` takes the pictures those shadows are read from, and takes them again when something big moves. What bounces off the walls, and the glow of the tree, is worked out beforehand and stored in `public/light`. The other places use stored light, with a live shadow map for the moon or the main lamp.
+**Light.** In the living room the fire, the two lamps and the moon are followed live, and each throws real shadows: `casts()` in `src/housescene.js` takes the pictures those shadows are read from, one at a time, and `tick()` takes them again when something big moves. What bounces off the walls, and the glow of the tree, is worked out beforehand and stored in `public/light`. The other places use stored light, with a live shadow map for the moon or the main lamp.
 
 **Fur.** `COMB` in `src/cat.js` works out every lock of hair once a frame: how it was groomed, which tuft it leans into, how it sways, and what light reaches it. Then each lock is drawn as a wisp of finer hairs.
 
@@ -41,7 +41,7 @@ A phone that is handed too much work in one go does not get slow, it stops. So n
 - The shadows are read from 19 small pictures (one for the moon, six for each of three lamps). They are taken one to a frame, and again only when something big has come, gone or fallen over. The hands of the clock do not count.
 - Everything is drawn onto the same sort of sheet, so that no material has to be got ready twice.
 - After each piece of work the page waits until the chip has really done it.
-- The page writes down how far it has got (`src/load.js`). If a visit never reaches the end of loading, the next one asks for less, and if it takes very long the film is offered instead.
+- The page writes down where it is (`src/load.js`). If a visit stops dead, the next one asks for less, and says where it stopped. If the picture is taken away while it is being put together, the page tries again with less by itself, and after three times it offers the film.
 
 ## How he moves
 

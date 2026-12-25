@@ -40,6 +40,7 @@ h1{font-size:clamp(44px,13vw,92px);line-height:1;font-weight:400;letter-spacing:
 .ready #load{display:none}
 .failed #bar,.failed #tap,.failed #wake{display:none}
 .failed #see,.slow #see{opacity:1;visibility:visible}
+.failed canvas,.lost canvas{visibility:hidden}.failed #first,.lost #first{opacity:1;transition:none}
 #note{color:var(--dim);font-size:15px;margin-top:12px;max-width:22em}#note:empty{display:none}.slow #tap{display:none}.slow.ready #tap{display:block}
 .play #title{opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
 /* the two buttons say for themselves that they can be seen, so they have to be put away by name: otherwise they stay there unseen and take the taps */
