@@ -1,0 +1,13 @@
+{
+  "name": "what-the-cat-knows",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Christmas Eve as a big fluffy cat: a small 3D world for phones and computers, drawn entirely by code.",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && node serve.mjs"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
