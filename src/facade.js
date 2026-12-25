@@ -4,6 +4,7 @@ import { Geo, rng, PI, TAU, cos, sin, abs, min, max, hypot, clamp, mix, S3, add,
 import { u, mat } from './gfx.js';
 import { Kit } from './props.js';
 import { mesh } from './build.js';
+import { GLINT } from './snow.js';
 const PAINT = 0, STONE = 1, BRASS = 2, GLASS = 3, SNOW = 4, NEEDLE = 5, LAMP = 6, BRICK = 7, ICE = 8, DOOR = 9;
 const W0 = [.500, .490, .460], TRIM = [.700, .695, .670], GREEN = [.030, .115, .068], STONES = [[.30, .30, .31], [.36, .345, .33], [.25, .26, .28], [.41, .39, .365]], SN = [.84, .885, .955], GOLD = [.72, .47, .17];
 export const LANTERN = [.98, .30, 1.98], EAVE = 5.02;
@@ -73,7 +74,7 @@ float tx=(d.x>0.?w-p.x:-w-p.x)/(abs(d.x)<1e-4?1e-4:d.x),ty=-dp/d.y,tz=(d.z>0.?h-
 vec3 lm=vec3(id<1.?-.9:.8,-dp*.72,1.45);float l=1./(1.+1.5*dot(q-lm,q-lm)),sh=ss(.30,.22,length((p+d*(-(p.y-lm.y)/min(d.y,-.05))-lm).xz*vec2(1.,1.25)));c=c*(.30+1.9*l)+vec3(1.,.74,.42)*sh*1.6;
 if(id<2.5){float e=abs(uv.x-.5)*2.,f=.70+.06*sin(uv.y*7.)+.10*ss(.55,.0,uv.y),cu=ss(f-.012,f+.012,e+.018*sin(uv.y*23.));c=mix(c,vec3(.52,.065,.045)*(.42+.40*abs(sin(uv.x*70.+sin(uv.y*6.)*.6)))*1.15,cu);}return c;}
 float brick(vec2 p,out float id){p/=vec2(.215,.075);p.x+=.5*mod(floor(p.y),2.);id=h12(floor(p));vec2 f=abs(fract(p)-.5);return min((.5-f.x)*.215,(.5-f.y)*.075);}`;
-  const m = mat({ defs: { FLAT: 1 }, uni: { uOn: on }, head, surf: `float K=floor(vA.w+.05),fr_=vA.w-K,n=fbm(vP*vec3(7.,7.,7.),4),fi=vn(vP*230.);vec3 a=vA.rgb,Lm=vec3(${mv});float gl=0.,sp_=.04,ro_=.7;s.sp=0.;vec3 em=vec3(0);
+  const m = mat({ defs: { FLAT: 1 }, uni: { uOn: on }, head: GLINT + head, surf: `float K=floor(vA.w+.05),fr_=vA.w-K,n=fbm(vP*vec3(7.,7.,7.),4),fi=vn(vP*230.);vec3 a=vA.rgb,Lm=vec3(${mv});float gl=0.,sp_=.04,ro_=.7;s.sp=0.;vec3 em=vec3(0);
 if(K==0.){float gr=fbm(vec3(vP.x*2.2+fr_*31.,vP.y*2.,vP.z*(abs(s.G.x)>.6?16.:46.)),4);if(abs(s.G.x)>.6){float c=fract(vP.z/.128);a*=mix(.55,1.,ss(0.,.10,c));}a*=.88+.22*gr+.06*fi;a=mix(a,a*vec3(.70,.72,.76),ss(.62,.80,fbm(vP*vec3(1.6,1.6,.7)+4.,4))*.45);a*=mix(.66,1.,ss(.42,1.10,vP.z));s.N=bump(s.G,s.P,gr*.0016+fi*.00018,1.);ro_=.55;}
 else if(K==1.){float v=fbm(vP*26.,5);a*=.62+.76*v+.10*fi;s.N=bump(s.G,s.P,v*.014+fi*.0006,1.);}
 else if(K==2.){a*=.75+.4*n;ro_=.28;sp_=.6;}
@@ -84,14 +85,14 @@ else if(K==9.){float gr=fbm(vec3(vP.x*18.,vP.y*8.,vP.z*2.4),4);if(fr_>.2)gr=fbm(
 if(K<3.||K>6.5&&K!=8.){float up=ss(.55,.85,s.G.z+(n-.5)*.35);a=mix(a,vec3(.82,.87,.95),up*.9);ro_=mix(ro_,.9,up);float ft=K==9.&&fr_<.2?0.:ss(.60,.74,fbm(vP*vec3(9.,9.,3.)+9.,4))*ss(1.1,.45,vP.z)*.45;a=mix(a,vec3(.74,.80,.90),ft);}
 vec3 N=s.N,V=s.V;float d=max(dot(N,Lm),0.),tE=(.62-vP.y)/Lm.y,ev=vP.z+tE*Lm.z,shd=vP.y<.60&&vP.z<5.03?1.-ss(4.86,5.16,ev):1.;if(vP.y<.25)for(int i=0;i<3;i++){float x0=i==0?-2.75:i==1?0.:2.75;shd*=1.;}d*=shd;
 float ao=vP.y<1.3&&vP.z<5.?mix(.52,1.,ss(.0,.16,vP.z-.47))*mix(.62,1.,ss(5.02,4.45,vP.z)):1.;if(vP.z<.44)ao=mix(.55,1.,ss(-.05,.30,vP.z));if(K==4.)ao=mix(ao,1.,.7);
-vec3 E=vec3(.060,.080,.165)*(.62+.38*N.z)*ao+vec3(.25,.325,.475)*d;vec3 lq=vec3(${L})-vP;float l2=dot(lq,lq);vec3 lw=lq*inversesqrt(l2);E+=vec3(1.,.56,.24)*.46*max(dot(N,lw)*.82+.18,0.)/(l2+.035)*mix(.6,1.,ao);
+vec3 E=mix(vec3(.034,.046,.080),vec3(.054,.076,.142),.5+.5*N.z)*ao*(K==4.?1.:1.25)+vec3(.39,.475,.64)*d;vec3 lq=vec3(${L})-vP;float l2=dot(lq,lq);vec3 lw=lq*inversesqrt(l2);E+=vec3(1.,.56,.24)*.46*max(dot(N,lw)*.82+.18,0.)/(l2+.035)*mix(.6,1.,ao);
 for(int i=0;i<4;i++){vec3 q=vec3(i==0?-2.75:i==1?0.:i==2?2.75:0.,.62,i==1?4.1:i==3?2.75:2.5)-vP;E+=vec3(1.,.62,.28)*(i==0?uOn.x:i==1?uOn.y:i==2?uOn.z:max(uOn.x,uOn.z)*.5)*.20*max(dot(N,normalize(q))*.5+.5,0.)/(dot(q,q)+.4);}
 vec3 e=uKL[1].xyz-vP;E+=uKC[1]*max(dot(N,normalize(e))*.7+.3,0.)/(dot(e,e)+uKL[1].w);
 vec3 H1=normalize(Lm+V),H2=normalize(lw+V);float p1=exp2(9.*(1.-ro_)+1.),fz=.04+.96*pow(1.-max(dot(N,V),0.),5.);vec3 sc=(vec3(.25,.325,.475)*shd*pow(max(dot(N,H1),0.),p1)*(p1+8.)/25.+vec3(1.,.56,.24)*.46/(l2+.035)*pow(max(dot(N,H2),0.),p1)*(p1+8.)/25.)*mix(sp_,1.,fz*.5);if(K==2.)sc*=a*2.2;
 if(K==3.){float id=vA.r;vec2 uv=vA.gb;float w=id<.5?uOn.x:id<1.5?uOn.y:id<2.5?uOn.z:max(uOn.x,uOn.z);vec3 rf=vec3(.022,.034,.080)+vec3(.05,.07,.14)*ss(-.2,.6,reflect(-V,N).z);float fro=ss(.30,.62,fbm(vP*17.,5)*.62+ss(.26,.02,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)*1.3))*.55);vec3 c=w>.01?room(vP,V,id,uv)*w*1.25:vec3(0.);c=mix(c+vec3(.004,.006,.014),c*.55+vec3(.17,.22,.36)*.55*(.5+.5*d)+vec3(1.,.6,.3)*w*.10,fro*.62);em=c+rf*(.06+.94*fz)*(1.-fro*.5);a=vec3(0);sc*=.6;}
 else if(K==5.){E*=.55+.45*n;a*=1.25;}else if(K==6.){em=fr_>.2?vec3(1.,.80,.45)*9.:vec3(1.,.55,.20)*(1.5+2.6*exp(-abs(vP.z-${LANTERN[2].toFixed(2)})*14.));a=vec3(0);}
 else if(K==8.){float f=pow(1.-abs(dot(N,V)),2.);em=vec3(.10,.15,.27)*(.35+f)+E*vec3(.55,.68,.85)*(.22+.5*f)+vec3(.9,.95,1.)*pow(max(dot(N,H1),0.),60.)*1.2;a=vec3(0);}
-else if(K==4.){float h=h13(floor(vP*210.));em=vec3(.8,.9,1.)*pow(max(0.,sin(6.283*(h*17.+dot(V,vec3(5.,3.,4.))))),40.)*step(.91,h)*.45*shd*ss(8.,1.,distance(uEye,vP));}
+else if(K==4.){vec3 gl=vec3(.8,.9,1.)*(.25+shd);em=gl*glints(vP,V,Lm,N,distance(uEye,vP))*.8;}
 s.alb=vec3(0);s.em=a*E+sc+em;` });
   g.add(mesh(k, m)); g.userData = { pots, mat: m }; return g;
 }

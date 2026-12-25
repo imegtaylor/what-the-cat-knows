@@ -133,6 +133,12 @@ centroid in vec4 vL,vT;
 #ifdef MAP
 uniform sampler2D uLA,uLB;uniform vec4 uLr;
 #endif
+
+#ifdef NIGHT
+#define ENV_(p,r,q) night_(r,q)
+#else
+#define ENV_(p,r,q) envd(p,r,q)
+#endif
 ${kin ? 'flat in int vM;\n#define UN_ (u_>.5)\n#define GV_ gv_' : '#define UN_ true\n#define GV_ GIVE'}
 ${COMMON}${LIGHT}${QUICK}${LAMPS}${SHINE}
 #if defined(BAKE)||defined(MAP)
@@ -185,7 +191,7 @@ for(int i=uDn>0?2:0;i<3;i++){vec3 L=uKL[i].xyz-vP;float d2=dot(L,L)+uKL[i].w*uKL
 if(s.sp>0.)for(int i=uDn>0?2:0;i<3;i++){vec3 L=uKL[i].xyz-vP;float d2=dot(L,L)+uKL[i].w*uKL[i].w;L=normalize(L);float nl=dot(s.N,L);if(nl<=0.)continue;vec3 H=normalize(L+s.V);float r=min(1.,s.ro*s.ro+.3*uKL[i].w/sqrt(d2)),nh=max(dot(s.N,H),0.),q=nh*nh*(r*r-1.)+1.;col+=uKC[i]/d2*nl*min(r*r/(q*q),40.)*.25*(F0+(1.-F0)*pow(1.-max(dot(H,s.V),0.),5.))*s.ao*a0;}
 float so=a0*s.ao*mix(1.,sat(lum*2.4),.55);if(s.sp>0.){vec3 R_=reflect(-s.V,s.N);
 #ifdef SSR
-vec3 R1=R_+(h33(vec3(gl_FragCoord.xy,uSs.y*61.))-.5)*s.ro*s.ro*1.5;R1.z=max(R1.z,.02);R1=normalize(R1);vec4 sr=ssr(vP,s.G,R1,s.ro);col+=mix(envd(vP,R_,s.ro)*so,sr.rgb*SSR/(1.+.36*max(sr.r,max(sr.g,sr.b))),sr.a)*ebrdf(F0,s.ro,nv0);
+vec3 R1=R_+(h33(vec3(gl_FragCoord.xy,uSs.y*61.))-.5)*s.ro*s.ro*1.5;R1.z=max(R1.z,.02);R1=normalize(R1);vec4 sr=ssr(vP,s.G,R1,s.ro);col+=mix(ENV_(vP,R_,s.ro)*so,sr.rgb*SSR/(1.+.36*max(sr.r,max(sr.g,sr.b))),sr.a)*ebrdf(F0,s.ro,nv0);
 #else
 col+=envd(vP,R_,s.ro)*ebrdf(F0,s.ro,nv0)*so;
 #endif

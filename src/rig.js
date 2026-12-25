@@ -43,13 +43,21 @@ export const POSES = {
   flop: pose({ pz: .064, pp: .119, pr: 2.576, py: .016, sa: -.197, sl: -.068, st: -.527, np: -.369, hp: -.576, hy: -.241, hr: -.342, tp: -.176, tc: .268, tt: -.128, ty: -.075, tw: .4, f: [[.115, .055, .215, -1.5, 0], [.135, -.020, .200, -1.5, 0], [-.150, .105, .205, -.9, 0], [-.115, -.050, .225, -.9, 0]] }),
   land: pose({ px: .02, pz: .190, pp: -.34, sa: .22, np: .22, hp: .10, tp: -.35, tc: -.10, tt: .3, f: [[.130, .036, 0, 0], [.122, -.036, 0, 0], [-.060, .040, .020, .1], [-.070, -.040, .025, .1]] })
 };
-const HOLD = v3(), POLE = v3(), A = v3(), B = v3(), C = v3(), D = v3(), P_ = v3(), X = v3(), Y = v3(), Z = v3(), M = new T.Matrix4(), Q1 = quat(), Q2 = quat();
+const UP_ = v3(), OUT_ = v3(), TOPF = REST[3] ? -(REST[3].z - .160) : -.05, HOLD = v3(), POLE = v3(), A = v3(), B = v3(), C = v3(), D = v3(), P_ = v3(), X = v3(), Y = v3(), Z = v3(), M = new T.Matrix4(), Q1 = quat(), Q2 = quat();
 const frame = (out, d, n) => { X.copy(d).normalize(); Y.copy(n).addScaledVector(X, -n.dot(X)).normalize(); Z.crossVectors(X, Y); return out.setFromRotationMatrix(M.makeBasis(X, Y, Z)); };
 /** elbow or knee: a -> ? -> c, bending toward `pole` */
 function knee(a, c, l1, l2, pole, out, n) { D.subVectors(c, a); let d = D.length(); const mx = (l1 + l2) * .9985; D.divideScalar(d || 1); if (d > mx) { d = mx; c.copy(a).addScaledVector(D, d); } d = max(d, abs(l1 - l2) + 1e-4); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = min(.056, Math.sqrt(max(0, l1 * l1 - x * x))); P_.copy(pole).addScaledVector(D, -pole.dot(D)).normalize(); out.copy(a).addScaledVector(D, x).addScaledVector(P_, h); n.crossVectors(D, P_); return out; }
+/** A knee or an elbow never comes up through his back.  If the way it wants to bend would lift it above `top` (measured from joint `o`, along `up`), it swings out to the side instead, as far as it must.
+ *  was: how far out it swung a moment ago; k_: how much of the way it can go from there in one step.  Returns how far out it is now */
+function under(a, k, c, n, o, up, out, top, was, k_) {
+  D.subVectors(c, a).normalize(); const x = P_.subVectors(k, a).dot(D); HOLD.copy(a).addScaledVector(D, x); P_.subVectors(k, HOLD); const h = P_.length(); if (h < 1e-5) return was; P_.divideScalar(h); Y.crossVectors(D, P_); const z0 = X.subVectors(HOLD, o).dot(up), A_ = h * P_.dot(up), sg = Y.dot(out) >= 0 ? 1 : -1, B_ = h * Y.dot(up) * sg; let f = 0;
+  // from straight on (0) to straight out (1.75), the first angle that is low enough
+  if (z0 + A_ > top) { f = 1.75; for (let i = 1; i <= 14; i++) { const t = i * .125; if (z0 + A_ * cos(t) + B_ * sin(t) <= top) { f = t; break; } } }
+  f = was + (f - was) * k_; if (f < 1e-3) return f; k.copy(HOLD).addScaledVector(P_, h * cos(f)).addScaledVector(Y, h * sin(f) * sg); P_.subVectors(k, HOLD).normalize(); n.crossVectors(D, P_); return f;
+}
 const legRest = (a, b, c) => { const d = c.clone().sub(a).normalize(), p = b.clone().sub(a), h = p.clone().addScaledVector(d, -p.dot(d)).normalize(), n = v3().crossVectors(d, h); return { l1: a.distanceTo(b), l2: b.distanceTo(c), f1: frame(quat(), b.clone().sub(a), n).invert(), f2: frame(quat(), c.clone().sub(b), n).invert() }; };
 export class Rig {
-  constructor() { this.pos = REST.map(p => p.clone()); this.rot = REST.map(() => quat()); this.m = new Float32Array(NB * 12); this.head = new T.Matrix4(); this.lag = Array.from({ length: 10 }, () => [0, 0]); this.puff = .022;
+  constructor() { this.pos = REST.map(p => p.clone()); this.rot = REST.map(() => quat()); this.m = new Float32Array(NB * 12); this.head = new T.Matrix4(); this.lag = Array.from({ length: 10 }, () => [0, 0]); this.puff = .022; this.sw = [0, 0, 0, 0];
     this.L = LEGS.map((n, i) => { const h = i > 1, s = side[i], t = n[1], g = q => v3(q[0], q[1] * s, q[2]); return h ? { i: ['hu', 'hl', 'hm', 'hp'].map(k => BI[k + t]), ...legRest(g(HI.hip), g(HI.kn), g(HI.hk)), a: g(HI.hip), end: g(HI.hk).sub(g(HI.ball)), ball: HI.ball[2] } : { i: ['fu', 'fl', 'fp'].map(k => BI[k + t]), ...legRest(g(FR.sh), g(FR.el), g(FR.wr)), a: g(FR.sh), end: g(FR.wr).sub(g(FR.ball)), ball: FR.ball[2], wr: g(FR.wr).sub(g(FR.ball)) }; }); }
   joint(i, par, yaw, pitch, roll) { const { pos, rot } = this; rot[i].copy(rot[par]).multiply(turn(Q1, yaw, pitch, roll)); pos[i].copy(REST[i]).sub(REST[par]).applyQuaternion(rot[par]).add(pos[par]); }
   /** bones for this pose, in her own frame; t only moves breath and tail */
@@ -66,6 +74,7 @@ export class Rig {
       const n = v3(), lo = h ? .030 : .026; knee(pos[a[0]], A, L.l1, L.l2, B, pos[a[1]], n);
       // lying down, an elbow or a knee rests on the ground beside him; it does not go through it
       if (pos[a[1]].z < lo && p.pz < .17) { HOLD.copy(A); for (let q = 1; q <= 8 && pos[a[1]].z < lo; q++) { POLE.set(0, side[i], .55).applyQuaternion(rot[par]).multiplyScalar(q / 8 * 1.6).add(B); A.copy(HOLD); knee(pos[a[0]], A, L.l1, L.l2, POLE, pos[a[1]], n); } }
+      if (p.sc > .01) this.sw[i] = under(pos[a[0]], pos[a[1]], A, n, pos[par], UP_.set(0, 0, 1).applyQuaternion(rot[par]), OUT_.set(0, side[i], 0).applyQuaternion(rot[par]), mix(.1, h ? -.006 : TOPF, p.sc), this.sw[i], dt ? 1 - exp(-dt * 26) : 0); else this.sw[i] = 0;
       D.subVectors(pos[a[1]], pos[a[0]]); rot[a[0]].copy(frame(Q1, D, n)).multiply(L.f1); D.subVectors(A, pos[a[1]]); rot[a[1]].copy(frame(Q1, D, n)).multiply(L.f2);
       pos[a[2]].copy(A); rot[a[2]].copy(Q2); if (h) { pos[a[3]].copy(L.end).negate().applyQuaternion(Q2).add(A); turn(rot[a[3]], yw, pr > 0 ? 0 : pr * .55, 0); }
     }
