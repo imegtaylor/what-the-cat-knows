@@ -39,7 +39,8 @@ h1{font-size:clamp(44px,13vw,92px);line-height:1;font-weight:400;letter-spacing:
 #doing{color:var(--dim);font-style:italic;min-height:1.5em}
 .ready #load{display:none}
 .failed #bar,.failed #tap,.failed #wake{display:none}
-.failed #see{opacity:1;visibility:visible}
+.failed #see,.slow #see{opacity:1;visibility:visible}
+#note{color:var(--dim);font-size:15px;margin-top:12px;max-width:22em}#note:empty{display:none}.slow #tap{display:none}.slow.ready #tap{display:block}
 .play #title{opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
 /* the two buttons say for themselves that they can be seen, so they have to be put away by name: otherwise they stay there unseen and take the taps */
 .play #wake,.play #see{pointer-events:none;visibility:hidden;transition:visibility 0s .8s}
@@ -131,7 +132,7 @@ h2{font-size:24px;font-weight:400;line-height:1.15;text-wrap:balance}
 <div id="title">
   <h1>What the Cat Knows</h1>
   <div id="foot">
-    <div id="load"><p id="doing" role="status">Growing the fur</p><div id="bar"><i></i></div></div>
+    <div id="load"><p id="doing" role="status">Growing the fur</p><div id="bar"><i></i></div><p id="note"></p></div>
     <p id="tap">Tap where he should go, or let him lead.</p>
     <div id="go"><button id="wake">Wake him</button><!--film--><button id="see">Watch the film</button><!--/film--></div>
   </div>

@@ -33,6 +33,16 @@ Then open http://localhost:4000. `npm run build` puts the finished site in `publ
 
 **Pace.** `pace()` in `src/app.js` measures how long frames take and steps through seven levels: sharpness first, then effects, then hairs. It remembers where it settled.
 
+## How it gets onto a phone
+
+A phone that is handed too much work in one go does not get slow, it stops. So nothing here is ever asked for all at once:
+
+- First only what can be seen from the window where he sleeps: 45 of the 97 shader programs. The rest of the house is got ready while he sleeps, one thing at a time, and whatever is missing when the tree comes in is waited for in the dark.
+- The shadows are read from 19 small pictures (one for the moon, six for each of three lamps). They are taken one to a frame, and again only when something big has come, gone or fallen over. The hands of the clock do not count.
+- Everything is drawn onto the same sort of sheet, so that no material has to be got ready twice.
+- After each piece of work the page waits until the chip has really done it.
+- The page writes down how far it has got (`src/load.js`). If a visit never reaches the end of loading, the next one asks for less, and if it takes very long the film is offered instead.
+
 ## How he moves
 
 `src/mover.js` follows what animators say about cats. His head stays level while his body works under it. His shoulder blades rise. His ears turn first, then his eyes, then his head. His tail hears about everything last. Before a big jump he crouches and wiggles.
