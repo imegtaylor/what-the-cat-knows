@@ -38,7 +38,8 @@ h1{font-size:clamp(44px,13vw,92px);line-height:1;font-weight:400;letter-spacing:
 #bar i{display:block;height:100%;background:var(--ember);transform-origin:0 50%;transform:scaleX(0);transition:transform .25s}
 #doing{color:var(--dim);font-style:italic;min-height:1.5em}
 .ready #load{display:none}
-.failed #bar{display:none}
+.failed #bar,.failed #tap,.failed #wake{display:none}
+.failed #see{opacity:1;visibility:visible}
 .play #title{opacity:0;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
 #tools{position:fixed;top:calc(var(--safe-t) + 12px);right:12px;display:flex;flex-direction:column;gap:10px;opacity:0;visibility:hidden;transition:opacity .8s 1.2s}
 .play #tools{opacity:1;visibility:visible}
@@ -129,7 +130,7 @@ h2{font-size:24px;font-weight:400;line-height:1.15;text-wrap:balance}
   <h1>What the Cat Knows</h1>
   <div id="foot">
     <div id="load"><p id="doing" role="status">Growing the fur</p><div id="bar"><i></i></div></div>
-    <p>Tap where he should go, or let him lead.</p>
+    <p id="tap">Tap where he should go, or let him lead.</p>
     <div id="go"><button id="wake">Wake him</button><!--film--><button id="see">Watch the film</button><!--/film--></div>
   </div>
 </div>

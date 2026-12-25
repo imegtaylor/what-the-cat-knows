@@ -11,7 +11,7 @@ npm install
 npm start
 ```
 
-Then open http://localhost:4000. Pushing to `main` deploys it.
+Then open http://localhost:4000. `npm run build` puts the finished site in `public`.
 
 ## Where things are
 

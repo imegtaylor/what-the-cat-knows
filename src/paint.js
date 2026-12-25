@@ -1,9 +1,9 @@
 // Boards and carpet, painted into pictures once while the page loads, so that the phone need not think about wood grain sixty times a second.
 import * as T from 'three';
 import { pass, u } from './gfx.js';
-export function tile(view, w, h, body, { wrap = T.RepeatWrapping, srgb = false } = {}) {
+export async function tile(view, w, h, body, { wrap = T.RepeatWrapping, srgb = false } = {}) {
   const mk = () => new T.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, wrapS: wrap, wrapT: wrap, anisotropy: Math.min(8, view.r.capabilities.getMaxAnisotropy()) }), a = mk(), n = mk(), fs = k => `uniform vec2 px;${body}void main(){${k ? 'float a,b,c,r;vec3 x;surf(uv0,x,r,a);surf(uv0+vec2(px.x,0.),x,r,b);surf(uv0+vec2(0.,px.y),x,r,c);vec2 g=vec2(b-a,c-a)*uH;vec3 m=normalize(vec3(-g,1.));o0=vec4(m*.5+.5,1.);' : 'vec3 c;float r,h;surf(uv0,c,r,h);o0=vec4(sqrt(clamp(c,0.,1.)),r);'}}`;
-  view.blit(pass(fs(0), { px: u(new T.Vector2(1 / w, 1 / h)), uH: u(1) }, { noise: 1 }), a); view.blit(pass('uniform float uH;' + fs(1), { px: u(new T.Vector2(1 / w, 1 / h)), uH: u(1) }, { noise: 1 }), n); return { a: a.texture, n: n.texture };
+  const A = pass(fs(0), { px: u(new T.Vector2(1 / w, 1 / h)), uH: u(1) }, { noise: 1 }), N = pass('uniform float uH;' + fs(1), { px: u(new T.Vector2(1 / w, 1 / h)), uH: u(1) }, { noise: 1 }); await view.ready([A, N]); view.blit(A, a); view.blit(N, n); return { a: a.texture, n: n.texture };
 }
 export const BOARDS = `void surf(vec2 v,out vec3 c,out float ro,out float ht){vec2 q2=v*vec2(1.9,1.98);vec3 q=vec3(q2,0.);const float W=.165,L=1.9;float r=q.y/W,row=mod(floor(r),12.),fy=fract(r),fx=fract(q.x/L);vec3 rn=h33(vec3(5.,row,1.)),p=vec3(fx*L,q.y,0.)+rn*vec3(9.,5.,3.);float wp=fbm(p*vec3(.99,12.1,1.1),3),gr=fbm((p+vec3(0.,wp*.03,0.))*vec3(2.2,64.,1.),5),k=gr*.75+(sin(wp*58.)+1.)*.11,po=vn(p*vec3(26.,900.,1.));
 c=mix(vec3(.088,.046,.022),vec3(.175,.098,.050),sat((k-.28)/.22));c=mix(c,vec3(.275,.165,.088),sat((k-.5)/.2));c=mix(c,vec3(.34,.215,.122),sat((k-.7)/.16));c*=.72+.52*rn.x;c=mix(c,c*vec3(1.06,.98,.90),rn.y);c=mix(c,vec3(.045,.022,.011),ss(.62,.75,po)*.5);float e=min(min(fy,1.-fy)*W,min(fx,1.-fx)*L);c=mix(vec3(.010,.006,.004),c,ss(.0004,.0022,e));ro=.24+vn(q*3.1)*.10+gr*.12;ht=(ss(0.,.0055,e)*1.5+gr*.12-po*.05)*1.15;}`;

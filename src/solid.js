@@ -2,7 +2,7 @@
 // Where he can stand, whether he fits, where a paw comes down, which leaps are possible and where the camera may be are all read from
 // these same cubes, so nothing that can be seen can be walked through.
 import * as T from 'three';
-import { min, max, abs, hypot, PI, TAU, cos, sin } from './lib.js';
+import { min, max, abs, hypot, PI, TAU, cos, sin, breath } from './lib.js';
 const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export class Solid {
   /** lo, hi: the part of the place that matters; h: side of a cube; ground(x, y): the lie of the land, if it is not flat; k: how big he is here */
@@ -11,45 +11,61 @@ export class Solid {
     if (ground) { const G = this.G = new Float32Array(n[0] * n[1]); for (let a = 0; a < n[0]; a++) for (let b = 0; b < n[1]; b++) G[a * n[1] + b] = ground(lo[0] + (a + .5) * h, lo[1] + (b + .5) * h); }
   }
   put(x, y, z) { const { lo, h, nx, ny, nz } = this, a = Math.floor((x - lo[0]) / h), b = Math.floor((y - lo[1]) / h); if (a < 0 || b < 0 || a >= nx || b >= ny) return; const q = (z - lo[2] - (this.G ? this.G[a * ny + b] : 0)) / h, c = Math.floor(q); if (c < 0 || c >= nz) return; const i = (a * ny + b) * nz + c, t = 1 + Math.floor((q - c) * 254); if (t > this.D[i]) this.D[i] = t; }
-  tri(P, i, j, k) {
+  /** seen: which corners have been set down already */
+  tri(P, i, j, k, seen) {
     const ax = P[i], ay = P[i + 1], az = P[i + 2], bx = P[j], by = P[j + 1], bz = P[j + 2], cx = P[k], cy = P[k + 1], cz = P[k + 2], e = max((bx - ax) ** 2 + (by - ay) ** 2 + (bz - az) ** 2, (cx - ax) ** 2 + (cy - ay) ** 2 + (cz - az) ** 2, (cx - bx) ** 2 + (cy - by) ** 2 + (cz - bz) ** 2), h = this.h;
-    if (e < h * h * .8) { this.put(ax, ay, az); this.put(bx, by, bz); this.put(cx, cy, cz); return; }
+    if (e < h * h * .8) { i /= 3; j /= 3; k /= 3; if (!seen[i]) { seen[i] = 1; this.put(ax, ay, az); } if (!seen[j]) { seen[j] = 1; this.put(bx, by, bz); } if (!seen[k]) { seen[k] = 1; this.put(cx, cy, cz); } return; }
     const m = Math.ceil(Math.sqrt(e) / (h * .6)); if (m > 1200) return; for (let p = 0; p <= m; p++) for (let q = 0; q <= m - p; q++) { const u = p / m, v = q / m, w = 1 - u - v; this.put(ax * w + bx * u + cx * v, ay * w + by * u + cy * v, az * w + bz * u + cz * v); }
   }
+  /** With later() the work is only written down, and settle() does it a little at a time in between other things */
+  later() { this.todo = []; return this; }
+  async settle(ms = 16) { const l = this.todo || []; this.todo = null; let t = performance.now(); for (const f of l) for (const _ of f()) if (performance.now() - t > ms) { await (ms < 12 ? new Promise(r => setTimeout(r, 0)) : breath()); t = performance.now(); } return this; }
+  run(f) { if (this.todo) this.todo.push(f); else for (const _ of f()); return this; }
+  /** something to be done in its turn */
+  also(f) { return this.run(function* () { f(); }); }
   /** everything under `root` that has a surface; skip(o): not this one */
-  add(root, skip = () => false) {
-    const { lo, h, nx, ny, nz } = this, hi = [lo[0] + nx * h, lo[1] + ny * h], bb = new T.Box3(), M = new T.Matrix4(), W = new T.Matrix4(), v = v3(), zt = this.G ? 1e9 : lo[2] + nz * h; root.updateMatrixWorld(true);
-    const one = (g, m, many = false) => { g.boundingBox || g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(m); if (bb.max.x < lo[0] || bb.min.x > hi[0] || bb.max.y < lo[1] || bb.min.y > hi[1] || bb.min.z > zt) return; const p = g.attributes.position, n = p.count, Q = new Float32Array(3 * n), I = g.index && g.index.array; for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); Q[3 * i] = v.x; Q[3 * i + 1] = v.y; Q[3 * i + 2] = v.z; } if ((many && n > 700) || (bb.max.distanceTo(bb.min) < h * 3 && n > 12)) { for (let i = 0; i < n; i++) this.put(Q[3 * i], Q[3 * i + 1], Q[3 * i + 2]); return; } if (I) for (let i = 0; i < I.length; i += 3) this.tri(Q, 3 * I[i], 3 * I[i + 1], 3 * I[i + 2]); else for (let i = 0; i < n; i += 3) this.tri(Q, 3 * i, 3 * i + 3, 3 * i + 6); };
-    root.traverse(o => {
-      if (!o.isMesh || skip(o)) return; const g = o.geometry, A = g.attributes; if (!A.position) return;
+  add(root, skip) { return this.run(() => this.adding(root, skip)); }
+  *adding(root, skip = () => false) {
+    const me = this, { lo, h, nx, ny, nz } = this, hi = [lo[0] + nx * h, lo[1] + ny * h], bb = new T.Box3(), M = new T.Matrix4(), W = new T.Matrix4(), v = v3(), zt = this.G ? 1e9 : lo[2] + nz * h; root.updateMatrixWorld(true);
+    const one = function* (g, m, many = false) { g.boundingBox || g.computeBoundingBox(); bb.copy(g.boundingBox).applyMatrix4(m); if (bb.max.x < lo[0] || bb.min.x > hi[0] || bb.max.y < lo[1] || bb.min.y > hi[1] || bb.min.z > zt) return; const p = g.attributes.position, n = p.count, Q = new Float32Array(3 * n), I = g.index && g.index.array, seen = new Uint8Array(n);
+      if (p.array instanceof Float32Array && !p.isInterleavedBufferAttribute && p.itemSize === 3) { const A = p.array, e = m.elements; for (let i = 0; i < 3 * n; i += 3) { const x = A[i], y = A[i + 1], z = A[i + 2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]); Q[i] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; Q[i + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; Q[i + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; } } else for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); Q[3 * i] = v.x; Q[3 * i + 1] = v.y; Q[3 * i + 2] = v.z; }
+      if ((many && n > 700) || (bb.max.distanceTo(bb.min) < h * 3 && n > 12)) { for (let i = 0; i < n; i++) me.put(Q[3 * i], Q[3 * i + 1], Q[3 * i + 2]); return; }
+      const N = I ? I.length : n; for (let i = 0; i < N; i += 3) { if (I) me.tri(Q, 3 * I[i], 3 * I[i + 1], 3 * I[i + 2], seen); else me.tri(Q, 3 * i, 3 * i + 3, 3 * i + 6, seen); if (i % 1500 === 0) yield; } };
+    const all = []; root.traverse(o => { if (o.isMesh && !skip(o) && o.geometry.attributes.position) all.push(o); });
+    for (const o of all) {
+      yield; const g = o.geometry, A = g.attributes;
       // a shoot of fir is a stick with needles round it
-      if (A.iA && A.iX) { const a = A.iA.array, x = A.iX.array, c = min(g.instanceCount, a.length / 4), e = o.matrixWorld; for (let i = 0; i < c; i++) { const L = .125 * a[4 * i + 3]; if (L < 1e-4) continue; const s = max(2, Math.ceil(L / h)); for (let q = 0; q <= s; q++) { v.set(a[4 * i] + x[4 * i] * L * q / s, a[4 * i + 1] + x[4 * i + 1] * L * q / s, a[4 * i + 2] + x[4 * i + 2] * L * q / s).applyMatrix4(e); this.put(v.x, v.y, v.z); } } return; }
-      if (g.isInstancedBufferGeometry || (o.material.transparent && !o.userData.solid)) return;
+      if (A.iA && A.iX) { const a = A.iA.array, x = A.iX.array, c = min(g.instanceCount, a.length / 4), e = o.matrixWorld; for (let i = 0; i < c; i++) { const L = .125 * a[4 * i + 3]; if (L < 1e-4) continue; const s = max(2, Math.ceil(L / h)); for (let q = 0; q <= s; q++) { v.set(a[4 * i] + x[4 * i] * L * q / s, a[4 * i + 1] + x[4 * i + 1] * L * q / s, a[4 * i + 2] + x[4 * i + 2] * L * q / s).applyMatrix4(e); this.put(v.x, v.y, v.z); } if (i % 500 === 0) yield; } continue; }
+      if (g.isInstancedBufferGeometry || (o.material.transparent && !o.userData.solid)) continue;
       // many of the same (a wood of firs): the surface is sampled once for each size, and then set down wherever one stands
       if (o.isInstancedMesh && o.count > 3 && A.position.count > 700) {
         const no = this.no ||= new Uint8Array(nx * ny).fill(255), E = [], P = A.position.array, I = g.index.array, B = o.matrixWorld.elements, s0 = hypot(B[0], B[1], B[2]); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, W); const s = hypot(...W.elements.slice(0, 3)) * s0; if (s > 1e-6) E.push([s, M.multiplyMatrices(o.matrixWorld, W).elements.slice()]); } E.sort((a, b) => a[0] - b[0]);
-        for (let a = 0; a < E.length;) { let b = a; while (b < E.length && E[b][0] < E[a][0] * 1.4) b++; const q = h * .62 / E[b - 1][0], top = (nz * h + .4) / E[a][0], seen = new Set(), L = []; for (let i = 0; i < I.length; i += 3) { const x = 3 * I[i], y = 3 * I[i + 1], z = 3 * I[i + 2]; if (min(P[x + 2], P[y + 2], P[z + 2]) > top) continue; const e = max(hypot(P[x] - P[y], P[x + 1] - P[y + 1], P[x + 2] - P[y + 2]), hypot(P[x] - P[z], P[x + 1] - P[z + 1], P[x + 2] - P[z + 2]), hypot(P[y] - P[z], P[y + 1] - P[z + 1], P[y + 2] - P[z + 2])), m = max(1, Math.ceil(e / q)); for (let u = 0; u <= m; u++) for (let w = 0; w <= m - u; w++) { const f = u / m, d = w / m, c = 1 - f - d, X = P[x] * c + P[y] * f + P[z] * d, Y = P[x + 1] * c + P[y + 1] * f + P[z + 1] * d, Z = P[x + 2] * c + P[y + 2] * f + P[z + 2] * d; if (Z > top) continue; const key = (Math.floor(X / q) + 1000) * 4194304 + (Math.floor(Y / q) + 1000) * 2048 + Math.floor(Z / q) + 1000; if (seen.has(key)) continue; seen.add(key); L.push(X, Y, Z); } }
-          for (let i = a; i < b; i++) { const e = E[i][1], r = E[i][0] * .5; if (e[12] < lo[0] - r || e[12] > hi[0] + r || e[13] < lo[1] - r || e[13] > hi[1] + r) continue; for (let j = 0; j < L.length; j += 3) { const x = e[0] * L[j] + e[4] * L[j + 1] + e[8] * L[j + 2] + e[12], y = e[1] * L[j] + e[5] * L[j + 1] + e[9] * L[j + 2] + e[13], z = e[2] * L[j] + e[6] * L[j + 1] + e[10] * L[j + 2] + e[14], q = this.col(x, y); if (q < 0) continue; this.put(x, y, z); const c = Math.floor((z - lo[2] - (this.G ? this.G[q] : 0)) / h); if (c >= 0 && c < no[q]) no[q] = c; } } a = b; } return; }
-      if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, W); const e = W.elements; if (abs(e[0]) + abs(e[1]) + abs(e[2]) > 1e-6) one(g, M.multiplyMatrices(o.matrixWorld, W), true); } else one(g, o.matrixWorld);
-    }); return this;
+        for (let a = 0; a < E.length;) { let b = a; while (b < E.length && E[b][0] < E[a][0] * 1.4) b++; const q = h * .62 / E[b - 1][0], top = (nz * h + .4) / E[a][0], seen = new Set(), L = []; for (let i = 0; i < I.length; i += 3) { if (i % 1500 === 0) yield; const x = 3 * I[i], y = 3 * I[i + 1], z = 3 * I[i + 2]; if (min(P[x + 2], P[y + 2], P[z + 2]) > top) continue; const e = max(hypot(P[x] - P[y], P[x + 1] - P[y + 1], P[x + 2] - P[y + 2]), hypot(P[x] - P[z], P[x + 1] - P[z + 1], P[x + 2] - P[z + 2]), hypot(P[y] - P[z], P[y + 1] - P[z + 1], P[y + 2] - P[z + 2])), m = max(1, Math.ceil(e / q)); for (let u = 0; u <= m; u++) for (let w = 0; w <= m - u; w++) { const f = u / m, d = w / m, c = 1 - f - d, X = P[x] * c + P[y] * f + P[z] * d, Y = P[x + 1] * c + P[y + 1] * f + P[z + 1] * d, Z = P[x + 2] * c + P[y + 2] * f + P[z + 2] * d; if (Z > top) continue; const key = (Math.floor(X / q) + 1000) * 4194304 + (Math.floor(Y / q) + 1000) * 2048 + Math.floor(Z / q) + 1000; if (seen.has(key)) continue; seen.add(key); L.push(X, Y, Z); } }
+          for (let i = a; i < b; i++) { yield; const e = E[i][1], r = E[i][0] * .5; if (e[12] < lo[0] - r || e[12] > hi[0] + r || e[13] < lo[1] - r || e[13] > hi[1] + r) continue; for (let j = 0; j < L.length; j += 3) { const x = e[0] * L[j] + e[4] * L[j + 1] + e[8] * L[j + 2] + e[12], y = e[1] * L[j] + e[5] * L[j + 1] + e[9] * L[j + 2] + e[13], z = e[2] * L[j] + e[6] * L[j + 1] + e[10] * L[j + 2] + e[14], q = this.col(x, y); if (q < 0) continue; this.put(x, y, z); const c = Math.floor((z - lo[2] - (this.G ? this.G[q] : 0)) / h); if (c >= 0 && c < no[q]) no[q] = c; } } a = b; } continue; }
+      if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, W); const e = W.elements; if (abs(e[0]) + abs(e[1]) + abs(e[2]) > 1e-6) yield* one(g, M.multiplyMatrices(o.matrixWorld, W), true); } else yield* one(g, o.matrixWorld);
+    }
   }
   /** a round thing, whatever it is made of */
-  sphere(x, y, z, r) { const n = Math.ceil(PI * r / (this.h * .6)); for (let i = 0; i <= n; i++) { const a = PI * i / n, m = Math.max(1, Math.ceil(TAU * r * sin(a) / (this.h * .6))); for (let j = 0; j < m; j++) { const b = TAU * j / m; this.put(x + r * sin(a) * cos(b), y + r * sin(a) * sin(b), z + r * cos(a)); } } return this; }
+  sphere(x, y, z, r) { return this.also(() => { const n = Math.ceil(PI * r / (this.h * .6)); for (let i = 0; i <= n; i++) { const a = PI * i / n, m = Math.max(1, Math.ceil(TAU * r * sin(a) / (this.h * .6))); for (let j = 0; j < m; j++) { const b = TAU * j / m; this.put(x + r * sin(a) * cos(b), y + r * sin(a) * sin(b), z + r * cos(a)); } } }); }
   /** a level floor, or a whole region that is not a place at all: out(x, y, z) says so */
-  floor(z = 0) { const { nx, ny, nz, D, lo, h } = this, q = (z - lo[2]) / h, c = max(0, Math.ceil(q) - 1), t = 1 + Math.floor(min(.999, q - c) * 254); for (let i = c; i < D.length; i += nz) D[i] = max(D[i], t); return this; }
-  out(f) { const { nx, ny, nz, D, lo, h } = this; for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) if (f(lo[0] + (a + .5) * h, lo[1] + (b + .5) * h)) D.fill(255, (a * ny + b) * nz, (a * ny + b + 1) * nz); return this; }
+  floor(z = 0) { return this.also(() => { const { nx, ny, nz, D, lo, h } = this, q = (z - lo[2]) / h, c = max(0, Math.ceil(q) - 1), t = 1 + Math.floor(min(.999, q - c) * 254); for (let i = c; i < D.length; i += nz) D[i] = max(D[i], t); }); }
+  out(f) { return this.also(() => { const { nx, ny, nz, D, lo, h } = this; for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) if (f(lo[0] + (a + .5) * h, lo[1] + (b + .5) * h)) D.fill(255, (a * ny + b) * nz, (a * ny + b + 1) * nz); }); }
   /** whatever cannot be reached from the open air at (x, y, z) is the inside of something, and as solid as its skin */
-  fill(x, y, z) {
-    const { nx, ny, nz, D } = this, A = new Uint8Array(D.length), mx = ny * nz, my = nz, q = this.col(x, y) * nz + Math.floor((z - this.lo[2] - (this.G ? this.G[this.col(x, y)] : 0)) / this.h); A[q] = 1; for (let r = 0, n = 1; n && r < 12; r++) { n = 0;
-      for (let a = 0, i = 0; a < nx; a++) for (let b = 0; b < ny; b++) for (let c = 0; c < nz; c++, i++) if (!A[i] && !D[i] && ((c && A[i - 1]) || (b && A[i - my]) || (a && A[i - mx]))) { A[i] = 1; n++; }
-      for (let a = nx - 1, i = D.length - 1; a >= 0; a--) for (let b = ny - 1; b >= 0; b--) for (let c = nz - 1; c >= 0; c--, i--) if (!A[i] && !D[i] && ((c < nz - 1 && A[i + 1]) || (b < ny - 1 && A[i + my]) || (a < nx - 1 && A[i + mx]))) { A[i] = 1; n++; } }
-    for (let i = 0; i < D.length; i++) if (!A[i] && !D[i]) D[i] = 255; return this;
+  fill(x, y, z) { return this.run(() => this.filling(x, y, z)); }
+  *filling(x, y, z) {
+    const { nx, ny, nz, D } = this, A = new Uint8Array(D.length), mx = ny * nz, q = this.col(x, y) * nz + Math.floor((z - this.lo[2] - (this.G ? this.G[this.col(x, y)] : 0)) / this.h), S = [q]; let k = 0;
+    // up and down each column as far as it is open, and from there into the four beside it
+    while (S.length) {
+      const i = S.pop(); if (A[i] || D[i]) continue; const c0 = i - i % nz, c1 = c0 + nz - 1, a = Math.floor(i / mx), b = Math.floor((i % mx) / nz); let l = i, r = i; while (l > c0 && !D[l - 1] && !A[l - 1]) l--; while (r < c1 && !D[r + 1] && !A[r + 1]) r++; A.fill(1, l, r + 1);
+      for (const o of [a > 0 ? -mx : 0, a < nx - 1 ? mx : 0, b > 0 ? -nz : 0, b < ny - 1 ? nz : 0]) if (o) for (let j = l + o, on = false; j <= r + o; j++) { const f = !D[j] && !A[j]; if (f && !on) S.push(j); on = f; } if (++k % 400 === 0) yield;
+    }
+    for (let i = 0; i < D.length; i++) if (!A[i] && !D[i]) D[i] = 255;
   }
   /** the same cubes, grown by r: one look tells whether a round thing fits */
-  done(r = .12 * this.k) {
+  done(r) { return this.run(() => this.growing(r)); }
+  *growing(r = .12 * this.k) {
     const { nx, ny, nz, D, h } = this, F = this.F = new Uint8Array(D.length), R = Math.ceil(r / h), off = [], my = nz, mx = ny * nz; this.r = r; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (hypot(a, b) * h <= r + h * .3) off.push([a, b, a * mx + b * my]);
-    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) { const in_ = a >= R && b >= R && a < nx - R && b < ny - R, i0 = (a * ny + b) * nz, e = a > 0 && b > 0 && a < nx - 1 && b < ny - 1; for (let c = 0; c < nz; c++) { const i = i0 + c; if (!D[i]) continue; if (e && D[i - mx] && D[i + mx] && D[i - my] && D[i + my]) { F[i] = 1; continue; } if (in_) for (const o of off) F[i + o[2]] = 1; else for (const [p, q, o] of off) if (a + p >= 0 && b + q >= 0 && a + p < nx && b + q < ny) F[i + o] = 1; } }
-    return this;
+    for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) { if (!b && a % 4 === 0) yield; const in_ = a >= R && b >= R && a < nx - R && b < ny - R, i0 = (a * ny + b) * nz, e = a > 0 && b > 0 && a < nx - 1 && b < ny - 1; for (let c = 0; c < nz; c++) { const i = i0 + c; if (!D[i]) continue; if (e && D[i - mx] && D[i + mx] && D[i - my] && D[i + my]) { F[i] = 1; continue; } if (in_) for (const o of off) F[i + o[2]] = 1; else for (const [p, q, o] of off) if (a + p >= 0 && b + q >= 0 && a + p < nx && b + q < ny) F[i + o] = 1; } }
   }
   col(x, y) { const a = Math.floor((x - this.lo[0]) / this.h), b = Math.floor((y - this.lo[1]) / this.h); return a < 0 || b < 0 || a >= this.nx || b >= this.ny ? -1 : a * this.ny + b; }
   /** is there anything at this very point? (outside of everything counts as solid) */

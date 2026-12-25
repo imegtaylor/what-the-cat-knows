@@ -1,5 +1,6 @@
 // The picture: what every shader shares, and what happens between the scene and the glass.
 import * as T from 'three';
+import { breath } from './lib.js';
 T.ColorManagement.enabled = false;
 export const u = v => ({ value: v }), arr = (n, f) => Array.from({ length: n }, (_, i) => f(i)), V3 = (...a) => new T.Vector3(...a), V4 = (...a) => new T.Vector4(...a);
 export const COMMON = /* glsl */`
@@ -114,6 +115,7 @@ o0=vec4(min(col,vec3(60.)),s.w);}` }); m.userData.o = o_; return m;
 }
 /** the same surface, reading light kept at its corners */
 export const baked = (m, extra = {}) => { const k = 'b' + Object.keys(extra).join(); return m.userData[k] ||= mat({ ...m.userData.o, defs: { ...m.userData.o.defs, BAKE: 1, ...extra } }); };
+const now = () => performance.now(), wait = t => new Promise(q => setTimeout(q, t)), BATCH = 12, FLY = 6;
 const HF = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, generateMipmaps: false };
 export class View {
   constructor(canvas, { samples = 4 } = {}) {
@@ -149,6 +151,37 @@ float n=h13(vec3(gl_FragCoord.xy,sd))+h13(vec3(gl_FragCoord.yx,sd+9.))-1.;float 
   }
   /** draw at a fraction of the screen's own sharpness when the phone gets warm */
   scale(k) { this.k = k; const q = this.small ? this.letters.tiny : null, w = this.w = q ? q[0] : Math.max(2, Math.round(this.W * k)), h = this.h = q ? q[1] : Math.max(2, Math.round(this.H * k)); if (this.rt) for (const q in this.rt) this.rt[q].dispose(); const R = (d, o = {}) => new T.WebGLRenderTarget(Math.max(2, Math.ceil(w / d)), Math.max(2, Math.ceil(h / d)), { ...HF, type: this.hdr ? T.HalfFloatType : T.UnsignedByteType, ...o }); this.rt = { main: R(1, { samples: this.samples, depthBuffer: true, ...(q || this.fx === 0 ? {} : { depthTexture: new T.DepthTexture(w, h, T.UnsignedIntType) }) }) }; if (this.rt.main.depthTexture) { this.rt.main.depthTexture.minFilter = this.rt.main.depthTexture.magFilter = T.NearestFilter; for (const k of ['ao', 'aob']) this.rt[k] = R(2); this.rt.pre = R(2); this.rt.gat = R(2); } this.nb = 5; for (let i = 1; i <= this.nb; i++) { this.rt['d' + i] = R(2 ** (i + 1) / 2); if (i < this.nb) this.rt['u' + i] = R(2 ** (i + 1) / 2); } this.cam.aspect = q ? q[2] : w / h; }
+  /** Have the graphics chip get everything in a scene ready a little at a time, while the page goes on.  Met all at once at the first drawing, it would stop the page for seconds */
+  async warm(o, say = () => { }) { let a = 0, b = 0; await Promise.all([this.learn(o, f => { a = Math.max(a, f); return say((a + b) / 2); }), this.meet(o, f => { b = Math.max(b, f); return say((a + b) / 2); })]); }
+  every(o, seen = () => true) { const l = []; for (const s of [].concat(o)) s.traverse(m => { if (m.material && seen(m)) l.push([m, s]); }); return l; }
+  /** first the shaders.  The chip can take in several side by side if it is handed them all before it is asked to join any */
+  async learn(o, say = () => { }) {
+    const r = this.r, gl = r.getContext(), P = r.info.programs, side = r.extensions.has('KHR_parallel_shader_compile'), all = this.every(o), T0 = now(); let fly = [], join = [], t = T0, n = 0, size = BATCH;
+    const go = () => { join.forEach(p => gl.linkProgram(p)); join = []; }, turn = async w => { await say(n / all.length); await (w ? wait(w) : breath()); t = now(); }, land = async k => { if (side) for (;;) { const a = now(); fly = fly.filter(p => !p.isReady()); if (now() - a > 60) size = Math.max(1, size >> 1); if (fly.length <= k || now() - T0 > 3e4) break; await turn(8); } else while (fly.length > k) { fly.shift().getUniforms(); if (now() - t > 40) await turn(0); } };
+    for (const [m, s] of all) {
+      const k = P.length; if (side) gl.linkProgram = p => join.push(p); try { r.compile(m, this.cam, s); } finally { if (side) delete gl.linkProgram; } n++; for (let i = k; i < P.length; i++) fly.push(P[i]);
+      if (join.length >= size) { go(); await turn(0); await land(Math.min(FLY, size)); } else if (!side) await land(0); if (now() - t > 40) { go(); await turn(0); }
+    }
+    go(); await land(0);
+  }
+  /** and the things themselves: each drawn once where nobody sees, a few at a time, as soon as its shader is there */
+  async meet(o, say = () => { }, to = null) {
+    const r = this.r, gl = r.getContext(), c = this.cam, met = to ? new WeakSet() : this.met ||= new WeakSet(), out = m => { for (let q = m; q; q = q.parent) if (!q.visible) return true; return false; }, all = this.every(o, m => !met.has(m) && !out(m)), seen = new Set(), T0 = now(), set = m => [].concat(m.material).every(x => { const p = r.properties.get(x).currentProgram; return p && p.isReady(); }); let t = T0, n = 0, k = 0;
+    for (const [m, s] of all) {
+      while (!set(m) && now() - T0 < 3e4) { await say(n / all.length); await wait(8); t = now(); }
+      const q = c.layers.mask; c.layers.set(30); m.layers.enable(30); r.setRenderTarget(to ? to() : this.rt.main); r.render(s, c); m.layers.disable(30); c.layers.mask = q; n++; met.add(m); if (!seen.has(m.material)) { seen.add(m.material); k++; }
+      if (k > 2 || now() - t > 16) { const f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); await say(n / all.length); for (let i = 0; i < 99; i++) { await wait(0); if (gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED) break; } gl.deleteSync(f); t = now(); k = 0; }
+    }
+    await say(1);
+  }
+  /** the passes that finish a frame, got ready the same way */
+  async passes() { await this.ready(Object.values(this.P)); this.draw(new T.Scene(), { ex: -9, lens: .1 }); }
+  async ready(l) { const s = new T.Scene(); for (const m of l) s.add(new T.Mesh(fsq.geometry, m)); await this.learn(s); }
+  /** the place all round one spot, for shiny things to see.  Drawn on the same sort of sheet as the screen's picture, so that nothing has to be got ready twice */
+  round(k, sc) {
+    const r = this.r, c = k.renderTarget, x = c.texture, a = x.mipmapsAutoUpdate, t = new T.WebGLRenderTarget(c.width, c.height, { ...HF, type: this.hdr ? T.HalfFloatType : T.UnsignedByteType, samples: this.samples, depthBuffer: true }), m = this.same ||= pass('uniform sampler2D tA;void main(){o0=texelFetch(tA,ivec2(gl_FragCoord.xy),0);}', { tA: u(null) }); if (k.coordinateSystem !== r.coordinateSystem) { k.coordinateSystem = r.coordinateSystem; k.updateCoordinateSystem(); } k.updateMatrixWorld(true);
+    for (let i = 0; i < 6; i++) { r.setRenderTarget(t); r.setClearColor(0, 1); r.clear(true, true, false); r.render(sc, k.children[i]); x.mipmapsAutoUpdate = a && i === 5; m.uniforms.tA.value = t.texture; this.blitFace(m, c, i); } x.mipmapsAutoUpdate = a; r.setRenderTarget(null); t.dispose();
+  }
   blit(m, to) { fsq.material = m; this.r.setRenderTarget(to); this.r.render(fss, fsc); }
   blitFace(m, to, f) { fsq.material = m; this.r.setRenderTarget(to, f); this.r.render(fss, fsc); }
   /** px on screen per metre at one metre */
