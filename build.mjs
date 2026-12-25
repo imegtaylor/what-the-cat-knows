@@ -25,7 +25,7 @@ const head = `<meta name="description" content="${about}">
 <meta property="og:image" content="${site}/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A big fluffy orange cat by the fire on Christmas Eve">
+<meta property="og:image:alt" content="A big fluffy orange cat asleep at a snowy window, a candle beside him">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="script" href="three.js?v=${VER['three.js']}">
 <link rel="preload" as="script" href="light/house.js?v=${VER['light/house.js']}">
