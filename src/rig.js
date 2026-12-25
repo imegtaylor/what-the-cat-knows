@@ -14,7 +14,7 @@ export const lerpPose = (a, b, t, o = stand()) => { for (const k of KEYS) o[k] =
 /** the same thing, the other way round */
 export const mirror = p => { const q = pose(p); for (const k of ['pr', 'py', 'sl', 'st', 'hy', 'hr', 'ty']) q[k] = -q[k]; q.f = [1, 0, 3, 2].map(i => { const a = p.f[i]; return [a[0], -a[1], a[2], a[3], -(a[4] || 0)]; }); return q; };
 export const POSES = {
-  stand: pose({ tp: -.74, tc: .02, tt: .84, ty: .16 }),
+  stand: pose({ tp: -.62, tc: -.60, tt: -.35, ty: .70 }),
   sit: pose({ px: -.052, pz: 0.087, pp: .86, sa: -.16, np: -.34, hp: -.36, tp: -0.32, tc: 0.21, tt: 0.82, ty: 2.96, tw: .35, f: [[.022, .022, 0, 0], [.022, -.022, 0, 0], [-.081, .061, 0, .696], [-.081, -.061, 0, .696]] }),
   loaf: pose({ px: -.005, pz: 0.099, pp: .03, sa: .04, np: -.12, hp: -.02, tp: 0.64, tc: -0.15, tt: 0.31, ty: 2.89, tw: .2, f: [[.140, .024, .006, -.3], [.140, -.024, .006, -.3], [-.073, .050, .002, .84], [-.073, -.050, .002, .84]] }),
   doze: pose({ px: -.005, pz: 0.098, pp: 0.015, sa: -0.013, np: -.60, hp: .20, tp: 0.65, tc: -0.16, tt: 0.3, ty: -2.91, tw: .12, lid: 1, f: [[.145, .026, .006, -.3], [.145, -.026, .006, -.3], [-.073, .050, .002, .84], [-.073, -.050, .002, .84]] }),

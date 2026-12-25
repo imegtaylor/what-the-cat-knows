@@ -16,6 +16,9 @@ export const balls = l => { BL.uBn.value = l.length; l.forEach((b, i) => BL.uBl.
 const BLH = 'uniform vec4 uBl[40];uniform int uBn;', BLS = 'float bo=1.;for(int i=0;i<uBn;i++){vec4 b=uBl[i];vec3 d=b.xyz-vP;float l2=dot(d,d);if(l2<b.w*b.w*40.)bo*=1.-sat(d.z/sqrt(l2)*b.w*b.w/l2)*.93;}s.ao*=bo;s.alb*=mix(1.,bo,.75);';
 /** how far the door to the hall is open, with the light on behind it */
 export const HALL = u(0);
+export const HALLGL = `uniform float uHall;vec3 hall_(vec3 P,vec3 N){if(uHall<.001)return vec3(0.);vec3 h=vec3(1.93,${(Y0 + .15).toFixed(3)},1.35)-P;float l=dot(h,h),t=P.y-(${(Y0 - .10).toFixed(3)}),s=(P.x-1.925+.10*t)/(.49+.30*t);return vec3(4.0,2.45,1.28)*uHall*max(dot(N,h*inversesqrt(l)),0.)/(l+.28)*smoothstep(1.06,.86-.10*min(t,3.5),abs(s))*smoothstep(4.2,2.6,t);}`;
+/** the rug: where its middle is, and how far it goes to either side */
+export const RUGAT = [.25, -1.05, 1.45, .95];
 export const REF = { uRef: u(null), uRM: u(new T.Matrix4()), uRk: u(0), uFs: u(1) };
 const REFGL = `uniform sampler2D uRef;uniform mat4 uRM;uniform float uRk;vec3 mirror(vec3 P,vec3 N,float ro){vec4 c=uRM*vec4(P,1.);vec2 q=c.xy/c.w*.5+.5+N.xy*vec2(.05,.09);vec3 r=vec3(0);float ph=6.28*ign(gl_FragCoord.xy);for(int i=0;i<18;i++)r+=min(textureLod(uRef,q+vogel(i,18.,ph)*vec2(.011,.045)*(ro*3.),0.).rgb,vec3(9.));return r/18.;}`;
 const wood = c => `float g=fbm(vP*vec3(70.,9.,70.),3);s.alb=${f3(c)}*(.75+.5*g);s.ro=.42;` + grain(3, 3, .5, .3, .34);
