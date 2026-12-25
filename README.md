@@ -15,12 +15,12 @@ Then open http://localhost:4000. `npm run build` puts the finished site in `publ
 
 ## Where things are
 
-- `src/app.js` is the loop, the camera, and what a tap means.
+- `src/app.js` is the loop and what a tap means. `src/eye.js` is the camera: it swings round behind him, looks ahead for walls with feelers to both sides, and never ends up inside one.
 - `src/body.js`, `cat.js`, `rig.js`, `mover.js` and `charm.js` are the cat: his shape, his coat, his bones, how he walks, and what happens when you pet him.
 - `src/room.js`, `cozy.js`, `homely.js` and `house.js` are the living room, `seat.js` is his place at the window, `wool.js` is the rug, tuft by tuft, and `fire.js` is the fire. `areas_house.js` is everything he can get into there.
 - `src/hub.js`, `small.js`, `small2.js`, `yard.js` and `term.js` are the other places. `ending.js` is what they find when they come downstairs.
 - `src/guide.js` is the gold paw, the dots and the tips.
-- `src/solid.js` and `nav.js` keep him from walking through things.
+- `src/solid.js` and `nav.js` keep him from walking through things. `nav.js` finds the way (on foot if it can, with a leap if it must) and works most of it out ahead of time, so that a tap never stops the picture. `fit()` in `app.js` settles his body against whatever he touches, all contacts at once.
 - `src/gfx.js` is the picture: light, shade, reflections, lens and colour. `src/paint.js` paints the boards, the rug and the fine grain that everything else shares.
 
 ## How the picture is made
@@ -31,7 +31,7 @@ Then open http://localhost:4000. `npm run build` puts the finished site in `publ
 
 **Sharpness.** Each frame is drawn smaller than the screen and looks a hair's breadth aside from the last. The frames are then put together into one picture at the screen's own resolution (`taa` in `src/gfx.js`). Every lock says how far it has moved, so he stays sharp while he walks. A lens adds focus, glow, motion blur and film-like colour.
 
-**Pace.** `pace()` in `src/app.js` measures how long frames take and steps through seven levels: sharpness first, then effects, then hairs. It remembers where it settled.
+**Pace.** `pace()` in `src/app.js` measures what a frame really costs the graphics chip and steps through seven levels: sharpness first, then effects, then hairs. It only climbs when there is room to spare, the change carries the picture over so that it cannot be seen, and it remembers where it settled.
 
 ## How it gets onto a phone
 
