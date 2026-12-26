@@ -50,7 +50,7 @@ function tassels(o) {
   const G1 = g.geo(), c = own.length, a = new Uint8Array(4 * c), t = new Uint8Array(4 * c); own.forEach((j, i) => { for (let q = 0; q < 4; q++) { a[4 * i + q] = L0.array[4 * j + q]; t[4 * i + q] = T0.array[4 * j + q]; } }); G1.setAttribute('aL', new T.BufferAttribute(a, 4, true)); G1.setAttribute('aT', new T.BufferAttribute(t, 4, true)); o.geometry = G1;
 }
 /** the colour of each sort of light as a camera sees it, and how far that is from the colour it was worked out in */
-const HUE = { fire: [1, .530, .235], lamp: [1, .740, .480], moon: [.70, .79, .98] }, SHIFT = [[.95, 1.13, 1.45], [.94, 1.14, 1.60], [.95, 1.12, 1.44], [1.04, 1.02, .96]];
+const HUE = { fire: [1, .530, .235], lamp: [1, .740, .480], moon: [.47, .68, 1.02] }, SHIFT = [[.95, 1.13, 1.45], [.94, 1.14, 1.60], [.95, 1.12, 1.44], [1.04, 1.02, .96]];
 /** how strong each live lamp is, beside what bounces */
 export const LIVEK = { fire: 2.0, lamp: 1.15, moon: 1.4 };
 /** Night.  What bounces about is turned down (lamp, fire, tree, window), so that each light makes its own island and the corners go dark */
