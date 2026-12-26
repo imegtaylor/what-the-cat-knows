@@ -15,7 +15,7 @@ export const lerpPose = (a, b, t, o = stand()) => { for (const k of KEYS) o[k] =
 export const mirror = p => { const q = pose(p); for (const k of ['pr', 'py', 'sl', 'st', 'hy', 'hr', 'ty']) q[k] = -q[k]; q.f = [1, 0, 3, 2].map(i => { const a = p.f[i]; return [a[0], -a[1], a[2], a[3], -(a[4] || 0)]; }); return q; };
 export const POSES = {
   stand: pose({ tp: -.62, tc: -.60, tt: -.35, ty: .70 }),
-  sit: pose({ px: -.052, pz: 0.087, pp: .86, sa: -.16, np: -.34, hp: -.36, tp: -0.32, tc: 0.21, tt: 0.82, ty: 2.96, tw: .35, f: [[.022, .022, 0, 0], [.022, -.022, 0, 0], [-.081, .061, 0, .696], [-.081, -.061, 0, .696]] }),
+  sit: pose({ px: -.052, pz: 0.087, pp: .79, sa: -.15, np: -.31, hp: -.33, tp: -0.32, tc: 0.21, tt: 0.82, ty: 2.96, tw: .35, f: [[.022, .022, 0, 0], [.022, -.022, 0, 0], [-.081, .061, 0, .696], [-.081, -.061, 0, .696]] }),
   loaf: pose({ px: -.005, pz: 0.099, pp: .03, sa: .04, np: -.12, hp: -.02, tp: 0.64, tc: -0.15, tt: 0.31, ty: 2.89, tw: .2, f: [[.140, .024, .006, -.3], [.140, -.024, .006, -.3], [-.073, .050, .002, .84], [-.073, -.050, .002, .84]] }),
   doze: pose({ px: -.005, pz: 0.098, pp: 0.015, sa: -0.013, np: -.60, hp: .20, tp: 0.65, tc: -0.16, tt: 0.3, ty: -2.91, tw: .12, lid: 1, f: [[.145, .026, .006, -.3], [.145, -.026, .006, -.3], [-.073, .050, .002, .84], [-.073, -.050, .002, .84]] }),
   /** fast asleep, with his face turned to whoever comes in */
@@ -24,7 +24,7 @@ export const POSES = {
   window: pose({ px: -.005, pz: 0.098, pp: 0.015, sa: -0.013, np: -.46, hp: .20, hy: 1.35, hr: -.18, tp: 0.65, tc: -0.16, tt: 0.3, ty: 2.75, tw: .12, lid: 1, f: [[.145, .026, .006, -.3], [.145, -.026, .006, -.3], [-.073, .050, .002, .84], [-.073, -.050, .002, .84]] }),
   curl: pose({ px: -.02, pz: 0.082, pp: 0.042, pr: 0, py: -1.1, sa: -0.016, sl: 2.2, st: 0, np: -.62, hp: -.26, hy: .74, hr: .30, tp: .30, tc: -.30, tt: 0, ty: -3.4, tw: .05, lid: 1, f: [[.065, .075, .004, -.311, 1.4], [.035, .085, .006, -.311, 1.4], [-.029, .087, .002, .836, .9], [-.029, .053, .004, .836, .9]] }),
   crouch: pose({ px: -.02, pz: .135, pp: -.12, sa: .06, np: .15, hp: .10, tp: .35, tc: -.45, tt: -.2, f: [[.112, .036, 0, 0], [.112, -.036, 0, 0], [-.118, .044, 0, .35], [-.118, -.044, 0, .35]] }),
-  stretch: pose({ px: -.055, pz: .232, pp: -.52, sa: -.02, np: .52, hp: .26, tp: -1.05, tc: .30, tt: .7, lid: .75, f: [[.250, .040, 0, 0], [.250, -.040, 0, 0], [-.150, .040, 0, 0], [-.150, -.040, 0, 0]] }),
+  stretch: pose({ px: -.055, pz: .230, pp: -.64, sa: .20, np: .42, hp: .22, tp: -1.05, tc: .30, tt: .7, lid: 1, f: [[.206, .040, 0, 0], [.206, -.040, 0, 0], [-.150, .040, 0, 0], [-.150, -.040, 0, 0]] }),
   drink: pose({ px: -.02, pz: 0.198, pp: -0.413, sa: -0.127, np: -0.642, hp: .02, tp: .75, tc: -.55, tt: -.3, lid: .5, f: [[.133, .040, 0, .01], [.133, -.040, 0, .01], [-.139, .048, 0, .064], [-.139, -.048, 0, .064]] }),
   up: pose({ px: -.085, pz: .185, pp: 1.02, sa: .10, np: -.28, hp: -.55, tp: -.55, tc: -.50, tt: -.2, f: [[.080, .034, .300, .5], [.080, -.034, .300, .5], [-.130, .044, 0, .15], [-.130, -.044, 0, .15]] }),
   leap: pose({ pz: .235, pp: .38, sa: -.12, np: -.10, hp: -.10, tp: .10, tc: .10, tt: 0, ear: .4, f: [[.255, .030, .155, .3], [.245, -.030, .170, .3], [-.275, .034, -.030, -1.1], [-.265, -.034, -.020, -1.1]] }),
@@ -36,7 +36,7 @@ export const POSES = {
   spring: pose({ pz: .255, pp: .62, sa: .05, np: -.10, hp: -.30, tp: -.55, tc: -.35, tt: .2, ear: .3, f: [[.150, .030, .190, .2], [.140, -.030, .200, .2], [-.150, .036, -.020, -.9], [-.140, -.036, -.015, -.9]] }),
   drop: pose({ pz: .235, pp: -.06, sa: .20, np: .22, hp: -.02, tp: -1.25, tc: -.40, tt: .5, ear: .2, f: [[.092, .032, .040, -.2], [.084, -.032, .045, -.2], [-.082, .040, .050, .2], [-.090, -.040, .055, .2]] }),
   /** sitting in a box: everything tucked in */
-  boxed: pose({ px: -.040, pz: 0.089, pp: .80, sa: -.12, np: -.34, hp: -.36, tp: -0.14, tc: 0.49, tt: 1.0, ty: 3.45, tw: .12, f: [[.030, .022, 0, 0], [.030, -.022, 0, 0], [-.069, .058, 0, .695], [-.069, -.058, 0, .695]] }),
+  boxed: pose({ px: -.040, pz: 0.089, pp: .75, sa: -.12, np: -.32, hp: -.33, tp: -0.14, tc: 0.49, tt: 1.0, ty: 3.45, tw: .12, f: [[.030, .022, 0, 0], [.030, -.022, 0, 0], [-.069, .058, 0, .695], [-.069, -.058, 0, .695]] }),
   /** melted, on his side, with his face to you */
   side: pose({ pz: .068, pp: .150, pr: 2.147, py: -.013, sa: -.306, sl: -.103, st: -.562, np: -.525, hp: -.276, hy: .243, hr: -.893, tp: -.232, tc: .241, tt: .248, ty: -.096, tw: .4, f: [[.17, .19, .015, -.2, .3], [.13, .175, .060, -.5, .3], [-.10, .20, .015, .1, .4], [-.14, .17, .060, -.1, .4]] }),
   /** all the way over: the belly, and four paws in the air */
@@ -44,6 +44,8 @@ export const POSES = {
   land: pose({ px: .02, pz: .190, pp: -.34, sa: .22, np: .22, hp: .10, tp: -.35, tc: -.10, tt: .3, f: [[.130, .036, 0, 0], [.122, -.036, 0, 0], [-.060, .040, .020, .1], [-.070, -.040, .025, .1]] })
 };
 const UP_ = v3(), OUT_ = v3(), TOPF = REST[3] ? -(REST[3].z - .160) : -.05, HOLD = v3(), POLE = v3(), A = v3(), B = v3(), C = v3(), D = v3(), P_ = v3(), X = v3(), Y = v3(), Z = v3(), M = new T.Matrix4(), Q1 = quat(), Q2 = quat();
+/** how far (in radians) that skin follows the upper and the lower bone: at first all the way, in the end no further than this */
+const QI = quat(), SLIDE = [[0, .26, .52], [1, .22, .40]], SLIDF = [[0, .30, .55], [1, .22, .42]];
 const frame = (out, d, n) => { X.copy(d).normalize(); Y.copy(n).addScaledVector(X, -n.dot(X)).normalize(); Z.crossVectors(X, Y); return out.setFromRotationMatrix(M.makeBasis(X, Y, Z)); };
 /** elbow or knee: a -> ? -> c, bending toward `pole` */
 function knee(a, c, l1, l2, pole, out, n) { D.subVectors(c, a); let d = D.length(); const mx = (l1 + l2) * .9985; D.divideScalar(d || 1); if (d > mx) { d = mx; c.copy(a).addScaledVector(D, d); } d = max(d, abs(l1 - l2) + 1e-4); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = min(.056, Math.sqrt(max(0, l1 * l1 - x * x))); P_.copy(pole).addScaledVector(D, -pole.dot(D)).normalize(); out.copy(a).addScaledVector(D, x).addScaledVector(P_, h); n.crossVectors(D, P_); return out; }
@@ -57,7 +59,7 @@ function under(a, k, c, n, o, up, out, top, was, k_) {
 }
 const legRest = (a, b, c) => { const d = c.clone().sub(a).normalize(), p = b.clone().sub(a), h = p.clone().addScaledVector(d, -p.dot(d)).normalize(), n = v3().crossVectors(d, h); return { l1: a.distanceTo(b), l2: b.distanceTo(c), f1: frame(quat(), b.clone().sub(a), n).invert(), f2: frame(quat(), c.clone().sub(b), n).invert() }; };
 export class Rig {
-  constructor() { this.pos = REST.map(p => p.clone()); this.rot = REST.map(() => quat()); this.m = new Float32Array(NB * 12); this.head = new T.Matrix4(); this.lag = Array.from({ length: 10 }, () => [0, 0]); this.puff = .022; this.sw = [0, 0, 0, 0];
+  constructor() { this.pos = REST.map(p => p.clone()); this.rot = REST.map(() => quat()); this.m = new Float32Array(NB * 12); this.head = new T.Matrix4(); this.lag = Array.from({ length: 10 }, () => [0, 0]); this.puff = .022; this.sw = [0, 0, 0, 0]; this.X = LEGS.map(n => (n[0] === 'H' ? ['xu', 'xl'] : ['yu', 'yl']).map(k => BI[k + n[1]]));
     this.L = LEGS.map((n, i) => { const h = i > 1, s = side[i], t = n[1], g = q => v3(q[0], q[1] * s, q[2]); return h ? { i: ['hu', 'hl', 'hm', 'hp'].map(k => BI[k + t]), ...legRest(g(HI.hip), g(HI.kn), g(HI.hk)), a: g(HI.hip), end: g(HI.hk).sub(g(HI.ball)), ball: HI.ball[2] } : { i: ['fu', 'fl', 'fp'].map(k => BI[k + t]), ...legRest(g(FR.sh), g(FR.el), g(FR.wr)), a: g(FR.sh), end: g(FR.wr).sub(g(FR.ball)), ball: FR.ball[2], wr: g(FR.wr).sub(g(FR.ball)) }; }); }
   joint(i, par, yaw, pitch, roll) { const { pos, rot } = this; rot[i].copy(rot[par]).multiply(turn(Q1, yaw, pitch, roll)); pos[i].copy(REST[i]).sub(REST[par]).applyQuaternion(rot[par]).add(pos[par]); }
   /** bones for this pose, in her own frame; t only moves breath and tail */
@@ -71,6 +73,8 @@ export class Rig {
     for (let i = 0; i < 4; i++) {
       const L = this.L[i], h = i > 1, par = h ? 0 : 3, f = p.f[i], a = L.i, pr = f[3]; HOLD.copy(L.a).sub(REST[par]); if (!h && p.sc) { const d = clamp((f[0] - .106) / .15, -1, 1); HOLD.x += .020 * d * p.sc; HOLD.z += ((.010 + .012 * (p._bl || 0)) * (1 - d * d) * mix(1, -.5, S3(.002, .022, f[2])) - .003) * p.sc; } pos[a[0]].copy(HOLD).applyQuaternion(rot[par]).add(pos[par]); C.set(f[0], f[1], f[2] + L.ball); const yw = f[4] || 0;
       turn(Q2, yw, pr, 0); A.copy(L.end).applyQuaternion(Q2).add(C); B.set(h ? 1 : -1, 0, h ? .35 : -.15).applyQuaternion(rot[par]); if (h) B.y += .25 * side[i]; else B.y += .10 * side[i];
+      // a shoulder blade is held by muscle only: when the leg is at full stretch it slides toward the foot, so the paw still gets there
+      { D.subVectors(A, pos[a[0]]); const d = D.length(), e = d - (L.l1 + L.l2) * .992; if (e > 0) pos[a[0]].addScaledVector(D, min(e, h ? .008 : .024) / d); }
       const n = v3(), lo = h ? .030 : .026; knee(pos[a[0]], A, L.l1, L.l2, B, pos[a[1]], n);
       // lying down, an elbow or a knee rests on the ground beside him; it does not go through it
       if (pos[a[1]].z < lo && p.pz < .17) { HOLD.copy(A); for (let q = 1; q <= 8 && pos[a[1]].z < lo; q++) { POLE.set(0, side[i], .55).applyQuaternion(rot[par]).multiplyScalar(q / 8 * 1.6).add(B); A.copy(HOLD); knee(pos[a[0]], A, L.l1, L.l2, POLE, pos[a[1]], n); } }
@@ -78,6 +82,8 @@ export class Rig {
       D.subVectors(pos[a[1]], pos[a[0]]); rot[a[0]].copy(frame(Q1, D, n)).multiply(L.f1); D.subVectors(A, pos[a[1]]); rot[a[1]].copy(frame(Q1, D, n)).multiply(L.f2);
       pos[a[2]].copy(A); rot[a[2]].copy(Q2); if (h) { pos[a[3]].copy(L.end).negate().applyQuaternion(Q2).add(A); turn(rot[a[3]], yw, pr > 0 ? 0 : pr * .55, 0); }
     }
+    // loose skin: a leg that only walks takes it along; one that folds or reaches far slides on underneath it
+    for (let i = 0; i < 4; i++) { const h = i > 1, par = h ? 0 : 3, a = this.L[i].i, x = this.X[i], q = QI.copy(rot[par]).invert(); for (const [j, a0, a1] of h ? SLIDE : SLIDF) { Q1.copy(q).multiply(rot[a[j]]); if (Q1.w < 0) Q1.set(-Q1.x, -Q1.y, -Q1.z, -Q1.w); const g = 2 * Math.acos(min(1, Q1.w)), t = g <= a0 ? 1 : (a0 + (a1 - a0) * (1 - exp(-(g - a0) / (a1 - a0)))) / g; rot[x[j]].copy(rot[par]).multiply(Q2.identity().slerp(Q1, mix(1, t, clamp(p.sc || 0)))); } pos[x[0]].copy(pos[a[0]]); pos[x[1]].copy(REST[a[1]]).sub(REST[a[0]]).applyQuaternion(rot[x[0]]).add(pos[x[0]]); }
     this.br = br; return this;
   }
   /** put every bone into the world; rows of 3x4 matrices for the shaders */

@@ -15,7 +15,7 @@ vec3 veil(vec2 p,float w,inout vec2 was){vec4 a=texture(uNz,p*.0190+vec2(tm*.000
 vec4 c=texture(uNz,vec2(p.x*.034+k*.37+tm*.0011,k*.21+.05+sd));float on=ss(.41,.60,c.x),g=.050+.090*(1.-on),s=p.x*1.05+fo*.75;vec2 mv=was.x>-90.?abs(vec2(v,s)-was):vec2(w);was=vec2(v,s);float W=sqrt(g*g*.16+mv.x*mv.x*.42+w*w*.02);
 float line=exp(-pow(x/W,2.))*(g*.4/W),soft=exp(-abs(x)*6.)*.045;float ry=textureLod(uNz,vec2(s*.62+k*.4,k*.13+tm*.0042),log2(max(max(mv.y,w)*170.,1.))).z,r2=textureLod(uNz,vec2(s*2.9-tm*.004,k*.29+.5+tm*.007),log2(max(max(mv.y,w)*800.,1.))).w;
 float ray=mix(.14,2.0,pow(ss(.32,.70,ry*.50+r2*.50),1.35));return vec3((line*ray*1.5+soft)*(.03+on),mix(5.2,1.0,ss(.36,.70,ry*.6+c.y*.4)),.085*ss(.30,.75,r2)+.05*ss(.35,.7,1.-ry));}
-vec3 lights(vec3 d){float z=max(d.z,.035);vec3 s=vec3(0.);const int N=56;float h0=1.;vec2 e=d.xy/z,was=vec2(-99.);float el=length(e);for(int i=0;i<N;i++){float t1=(float(i)+1.)/float(N),h1=1.+2.2*pow(t1,1.6),h=mix(h0,h1,.5),dh=h1-h0;h0=h1;vec3 v=veil(e*h,dh*el*.44,was);float a=max(h-1.-v.z,0.),lo=ss(0.,.075,a),f=lo*exp(-a*v.y);
+vec3 lights(vec3 d){float z=max(d.z,.035);vec3 s=vec3(0.);const int N=56;float h0=1.,jt=ign(gl_FragCoord.xy)-.5;vec2 e=d.xy/z,was=vec2(-99.);float el=length(e);for(int i=0;i<N;i++){float t1=clamp((float(i)+1.+jt)/float(N),0.,1.),h1=1.+2.2*pow(t1,1.6),h=mix(h0,h1,.5),dh=h1-h0;h0=h1;vec3 v=veil(e*h,dh*el*.44,was);float a=max(h-1.-v.z,0.),lo=ss(0.,.075,a),f=lo*exp(-a*v.y);
 s+=v.x*dh*(vec3(.200,.90,.27)*f+vec3(.02,.20,.27)*lo*exp(-a*v.y*.62)*.40+vec3(.34,.07,.46)*ss(.20,.85,a)*exp(-a*max(v.y*.42,.75))*.44+vec3(.66,.17,.42)*exp(-pow((a-.016)/.028,2.))*.34);}
 return s*mix(1.,min(1./z,3.2),.55)*ss(.01,.24,d.z);}`;
 export class Night {
@@ -45,7 +45,8 @@ s.em=c*uK;` })); m.renderOrder = -30; m.userData.noShadow = 1; return m;
   }
 }
 /** the northern lights in some direction, and the stars.  px: how much of the sky one dot takes in */
-export const SKY = /* glsl */`vec3 north(vec3 d){vec2 q=d.xy/(1.+max(d.z,0.))*.49+.5;return mix(textureLod(uA0,q,0.).rgb,textureLod(uA1,q,0.).rgb,uAm)*ss(-.03,.04,d.z);}
+export const SKY = /* glsl */`vec3 soft4(sampler2D t,vec2 q){vec2 n=vec2(textureSize(t,0)),x=q*n-.5,i=floor(x),f=x-i,f2=f*f,f3=f2*f,w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3,a=w0+w1,b=w2+w3;vec2 p0=(i-.5+w1/a)/n+0./n,p1=(i+1.5+w3/b)/n;return (textureLod(t,vec2(p0.x,p0.y),0.).rgb*a.x+textureLod(t,vec2(p1.x,p0.y),0.).rgb*b.x)*a.y+(textureLod(t,vec2(p0.x,p1.y),0.).rgb*a.x+textureLod(t,vec2(p1.x,p1.y),0.).rgb*b.x)*b.y;}
+vec3 north(vec3 d){vec2 q=d.xy/(1.+max(d.z,0.))*.49+.5;return mix(soft4(uA0,q),soft4(uA1,q),uAm)*ss(-.03,.04,d.z);}
 vec3 stars_(vec3 d,float px,float k){if(d.z<-.05)return vec3(0.);
 #ifdef WAY
 float bw=exp(-abs(dot(d,vec3(WAY)))/.13);const int LS=4;

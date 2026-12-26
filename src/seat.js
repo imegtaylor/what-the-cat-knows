@@ -9,7 +9,7 @@ import { paint } from './extras.js';
 import * as P from './props.js';
 import { mesh } from './build.js';
 /** where the candle burns */
-export const CANDLE = [1.523, 1.462, WZ0 + .086];
+export const CANDLE = [1.511, 1.462, WZ0 + .086];
 export class Seat {
   constructor() {
     this.g = new T.Group(); this.g.name = 'seat'; this.k = u(1); const add = (g, m) => { const o = mesh(g, m); this.g.add(o); return o; }, r = rng(23), z0 = WZ0 + .0065;

@@ -16,7 +16,7 @@ export class Grove {
   /** list: [x, y, z, how wide, how high, turned how far]; o: what they look like (the text of a material, with `needles(...)` in it); kinds: [seed, slim] of each sort */
   constructor(list, o, { kinds = KINDS, most = 3 } = {}) {
     this.l = list.map(([x, y, z, w, h, a], i) => ({ x, y, z, w, h, k: i % kinds.length, m: new T.Matrix4().makeTranslation(x, y, z).multiply(m4.makeRotationZ(a)).multiply(new T.Matrix4().makeScale(w, w, h)) })); this.g = new T.Group(); this.most = most;
-    const near = mat(share(o)), far = mat(share({ ...o, surf: o.surf.replace(/needles\([^;]*;/, '') }));
+    const near = mat(share(o)), far = mat(share({ ...o, surf: o.surf.replace(/needles\([^;]*;/, 'fans(vA);') }));
     this.o = kinds.map(([seed, slim], k) => { const n = this.l.filter(t => t.k === k).length; return [0, 1, 2, 3].slice(0, most + 1).map(lod => { const g = shape(seed, slim, lod), q = new T.BufferGeometry(); q.index = g.index; for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); const f = new T.InstancedBufferAttribute(new Float32Array(Math.max(n, 1)), 1); f.setUsage(T.DynamicDrawUsage); q.setAttribute('aF', f); const o = new T.InstancedMesh(q, lod > 1 ? near : far, Math.max(n, 1)); o.instanceMatrix.setUsage(T.DynamicDrawUsage); o.frustumCulled = false; o.count = 0; o.userData.grove = 1; this.g.add(o); return o; }); });
     this.all();
   }
@@ -26,10 +26,10 @@ export class Grove {
   done() { for (const k of this.o) for (const o of k) { o.visible = o.count > 0; if (o.count) { o.instanceMatrix.needsUpdate = true; o.geometry.attributes.aF.needsUpdate = true; } } }
   /** c: the camera */
   tick(c) {
-    c.updateMatrixWorld(); fr.setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const e = c.position, zoom = Math.tan(c.fov * Math.PI / 360) / .53; for (const k of this.o) for (const o of k) o.count = 0;
+    c.updateMatrixWorld(); fr.setFromProjectionMatrix(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); const e = c.position, zoom = Math.tan(c.fov * Math.PI / 360) / .53; for (const k of this.o) for (const o of k) o.count = 0; this.close = 9;
     for (const t of this.l) {
       sp.center.set(t.x, t.y, t.z + t.h * .5); sp.radius = t.h * .56; if (!fr.intersectsSphere(sp)) continue;
-      const dz = Math.max(t.z - e.z, 0, e.z - t.z - t.h), d = Math.max(0, Math.hypot(t.x - e.x, t.y - e.y, dz) - .10 * t.w) / t.h * zoom; let lod = 0; for (let i = 0; i < this.most; i++) { const [a, b] = STEP[i]; if (d < a) { lod = i + 1; continue; } if (d < b) { const f = (b - d) / (b - a); this.put(t, i + 1, f); this.put(t, i, f - 1); lod = -1; } break; }
+      const dz = Math.max(t.z - e.z, 0, e.z - t.z - t.h); this.close = Math.min(this.close, Math.hypot(t.x - e.x, t.y - e.y, dz) - .20 * t.w); const d = Math.max(0, Math.hypot(t.x - e.x, t.y - e.y, dz) - .10 * t.w) / t.h * zoom; let lod = 0; for (let i = 0; i < this.most; i++) { const [a, b] = STEP[i]; if (d < a) { lod = i + 1; continue; } if (d < b) { const f = (b - d) / (b - a); this.put(t, i + 1, f); this.put(t, i, f - 1); lod = -1; } break; }
       if (lod >= 0) this.put(t, lod, 1);
     }
     this.done();

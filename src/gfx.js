@@ -25,7 +25,7 @@ vec2 vor(vec3 x){vec3 i=floor(x),f=fract(x);float a=9.,b=9.;for(int u=-1;u<=1;u+
 `;
 /** known everywhere: the hour, the eye, the light round her, up to three lamps, four sorts of light painted on things beforehand */
 export const G = {
-  uT: u(0), uNr: u(new T.Vector2(0, 0)), uEye: u(V3()), uPx: u(.001), uNz: u(null), uSH: u(arr(4, () => V3())), uKL: u(arr(3, () => V4(0, 0, 0, 1))), uKC: u(arr(3, () => V3())),
+  uT: u(0), uHim: u(V4(0, 0, 0, 0)), uNr: u(new T.Vector2(0, 0)), uEye: u(V3()), uPx: u(.001), uNz: u(null), uSH: u(arr(4, () => V3())), uKL: u(arr(3, () => V4(0, 0, 0, 1))), uKC: u(arr(3, () => V3())),
   uG: u(arr(4, () => V3(1, 1, 1))), uCs: u(arr(9, () => V4(0, 0, -9, 0))), uCk: u(V4(0, 0, 9, 0)), uCkC: u(V3()), uFogC: u(V3()), uFog: u(V4(0, 0, 0, 0)), uEnv: u(null), uEnvK: u(1), uEnvP: u(V4(0, 0, 0, 0)), uEnv0: u(V3(-1, -1, -1)), uEnv1: u(V3(1, 1, 1)), uKd: u(1),
   // where each sort of painted light comes from (w: 0 nowhere in particular, 1 a point, 2 all along a pole, 3 a direction), the second lamp, fine relief for every sort of stuff, and the picture before this one for things that shine
   uGd: u(arr(5, () => V4(0, 0, 0, 0))), uFine: u(null), uJi: u(V4()), uSeen: u(null), uDeep: u(null), uPV: u(new T.Matrix4()), uSs: u(V4(0, 0, 0, 0)), uSh: u(arr(2, () => new T.Matrix4())), uShK: u(arr(2, () => V4(0, 0, 0, 0))), uShG: u(new T.Vector2(1, 0)), uSm0: u(null), uSm1: u(null),
@@ -41,7 +41,7 @@ export const sources = (l = [], moon = null) => { G.uGd.value.forEach((v, i) => 
 export const LIGHT = /* glsl */`
 vec3 lim(vec3 k){float m=max(max(k.r,k.g),k.b);return m>1.2?k*(1.2+1.5*(1.-exp((1.2-m)/1.5)))/m:k;}
 
-uniform float uT,uPx,uEnvK,uKd;uniform vec2 uNr;uniform vec3 uEye,uSH[4],uKC[3],uG[4],uFogC,uEnv0,uEnv1,uCkC;uniform vec4 uKL[3],uCs[9],uFog,uEnvP,uCk;uniform sampler2D uNz;uniform samplerCube uEnv;
+uniform float uT,uPx,uEnvK,uKd;uniform vec2 uNr;uniform vec4 uHim;uniform vec3 uEye,uSH[4],uKC[3],uG[4],uFogC,uEnv0,uEnv1,uCkC;uniform vec4 uKL[3],uCs[9],uFog,uEnvP,uCk;uniform sampler2D uNz;uniform samplerCube uEnv;
 vec3 sh(vec3 n){return max(uSH[0]+uSH[1]*n.x+uSH[2]*n.y+uSH[3]*n.z,uSH[0]*.10);}
 /** her soft shadow: nine balls that follow her body */
 float under(vec3 P,vec3 N){float o=1.;if(distance(P,uCs[0].xyz)<1.4)for(int i=0;i<9;i++){vec4 b=uCs[i];vec3 d=b.xyz-P;float l2=dot(d,d),r2=b.w*b.w;if(r2<=0.||l2>r2*60.)continue;float l=sqrt(l2),c=dot(N,d)/l;o*=1.-sat(c*.8+.2)*sat(r2/l2)*.92;if(i>3&&i<8&&d.z<.050)o*=1.-.74*ss(.058,.030,length(d.xy))*ss(.050,.026,d.z);}return o;}
@@ -151,6 +151,7 @@ void main(){${kin ? 'float u_=0.;' : ''}
 #ifdef GIVE
 ${kin && kin.give || ''}
 if(uNr.x>0.&&GV_>0.&&ss(uNr.y*GV_,uNr.x*GV_,distance(vP,uEye))<fract(ign(gl_FragCoord.xy)+uSs.y))discard;
+if(uHim.w>0.&&GV_>0.){vec3 a_=uHim.xyz-uEye,c_=vP-uEye;float t_=dot(c_,a_)/dot(a_,a_);if(t_>.02&&t_<.90){float r_=mix(.06,uHim.w,t_);if(ss(r_*.60,r_,length(c_-a_*t_))<fract(ign(gl_FragCoord.xy+3.7)+uSs.y))discard;}}
 #endif
 S s;s.P=vP;s.V=normalize(uEye-vP);s.G=normalize(vN);if(!gl_FrontFacing)s.G=-s.G;s.N=s.G;s.alb=vec3(.5);s.em=vec3(0);s.tr=vec3(0);s.ro=.6;s.me=0.;s.ao=1.;s.w=1.;s.sp=1.;s.sheen=0.;s.coat=0.;
 ${surf}
@@ -165,7 +166,7 @@ vec3 E=painted(max(vL,0.),vP,s.N,s.G)*max(vT.rgb,0.)*2.;float a0=sat(vT.a);
 vec3 E=sh(s.N);float a0=1.;
 #endif
 #ifdef UNDER
-float q_=1.;if(UN_){q_=under(vP,s.G);if(uDn<1&&uShK[0].x+uShK[1].x<=0.&&uCk.w>0.&&distance(vP,uCs[0].xyz)<1.9){vec3 L=uCk.xyz-vP;float dl=length(L);if(dl<4.5){L/=dl;float h_=thrown(vP,L,dl);E=max(E-uCkC*(1.-h_)*max(dot(s.G,L),0.)/(dl*dl+.05),E*.22);}}E*=q_;a0*=q_;}
+float q_=1.;if(UN_){q_=under(vP,s.G);{float A_=dot(s.alb,vec3(.3,.6,.1));q_=max(q_,((q_*(2.0404*A_-.3324)-4.7951*A_+.6417)*q_+2.7552*A_+.6903)*q_);}if(uDn<1&&uShK[0].x+uShK[1].x<=0.&&uCk.w>0.&&distance(vP,uCs[0].xyz)<1.9){vec3 L=uCk.xyz-vP;float dl=length(L);if(dl<4.5){L/=dl;float h_=thrown(vP,L,dl);E=max(E-uCkC*(1.-h_)*max(dot(s.G,L),0.)/(dl*dl+.05),E*.22);}}E*=q_;a0*=q_;}
 #endif
 float nv0=max(dot(s.N,s.V),.03);vec3 F0=mix(vec3(.04*s.sp),s.alb,s.me),Sd=vec3(0.);
 if(uDn>0){float a_=6.2832*fract(ign(gl_FragCoord.xy+11.)+uSs.y),cu=
@@ -287,9 +288,12 @@ void main(){float z=textureLod(tD,uv0,0.).r;vec4 w=iV*vec4(uv0*2.-1.,z*2.-1.,1.)
       gat: pass(s2 + `uniform float asp;void main(){vec4 m=textureLod(tA,uv0,0.);float big=0.;for(int i=0;i<6;i++){float a=float(i)*1.0472;big=max(big,textureLod(tA,uv0+vec2(cos(a)*asp,sin(a))*.008,0.).a);}big=max(big,m.a);if(big<.02){o0=vec4(m.rgb,0.);return;}float R=.016*big,W=.02+m.a,ph=ign(gl_FragCoord.xy)*.6;vec3 s=m.rgb*W;for(int i=0;i<26;i++){float t=sqrt((float(i)+.5)/26.),an=float(i)*2.39996+ph;vec4 q=textureLod(tA,uv0+vec2(cos(an)*asp,sin(an))*t*R,0.);float k=ss(t*big-.12,t*big+.06,q.a)*(.15+q.a);s+=q.rgb*k;W+=k;}o0=vec4(s/W,1.);}`, { tA: u(null), px: V2(), asp: u(1) }),
        // so that a small bright light becomes one soft round thing, not a ring of dots
       gaf: pass(s2 + 'vec4 g(vec2 o){return textureLod(tA,uv0+o*px,0.);}void main(){o0=(g(vec2(0))*4.+(g(vec2(1.2,0))+g(vec2(-1.2,0))+g(vec2(0,1.2))+g(vec2(0,-1.2)))*2.+g(vec2(1.1,1.1))+g(vec2(-1.1,1.1))+g(vec2(1.1,-1.1))+g(vec2(-1.1,-1.1)))/16.;}', { tA: u(null), px: V2() }),
+      nea: pass(s2 + dep + `uniform float fo;uniform int wh;void main(){vec4 s=vec4(0.);for(int i=0;i<4;i++){vec2 q=uv0+(vec2(i&1,i>>1)-.5)*px;float a=ss(fo*.46,fo*.28,lz(q));if(wh>0)a=1.-a;s+=vec4(min(textureLod(tA,q,0.).rgb,vec3(20.))*a,a);}o0=s*.25;}`, { tA: u(null), px: V2(), tD: u(null), nf: V2(), pt: V2(), fo: u(1), wh: u(0) }),
+      ble: pass(s2 + 'void main(){vec4 s=vec4(0.);float W=0.;for(int i=-7;i<=7;i++){float w=exp(-float(i*i)/18.);s+=textureLod(tA,uv0+px*(float(i)+.0),0.)*w;W+=w;}o0=s/W;}', { tA: u(null), px: V2() }),
       down: pass(s2 + 'uniform float th;vec3 g(vec2 o){vec3 c=textureLod(tA,uv0+o*px,0.).rgb;if(th>0.){float l=max(max(c.r,c.g),c.b);c*=sat((l-th)/(1.2*th+.6));c*=min(1.,60./max(l,1e-3));}return c;}void main(){vec3 s=(g(vec2(-.5,-.5))+g(vec2(.5,-.5))+g(vec2(-.5,.5))+g(vec2(.5,.5)))*.125+g(vec2(0))*.125+(g(vec2(-1,-1))+g(vec2(1,-1))+g(vec2(-1,1))+g(vec2(1,1)))*.03125+(g(vec2(0,-1))+g(vec2(0,1))+g(vec2(-1,0))+g(vec2(1,0)))*.0625;o0=vec4(s,1.);}', { tA: u(null), px: u(new T.Vector2()), th: u(0) }),
       up: pass(s2 + 'uniform sampler2D tB;uniform float k;uniform vec3 tn;vec3 g(vec2 o){return textureLod(tB,uv0+o*px,0.).rgb;}void main(){vec3 s=g(vec2(0))*4.+(g(vec2(-1,0))+g(vec2(1,0))+g(vec2(0,-1))+g(vec2(0,1)))*2.+g(vec2(-1,-1))+g(vec2(1,-1))+g(vec2(-1,1))+g(vec2(1,1));o0=vec4(textureLod(tA,uv0,0.).rgb+s/16.*k*tn,1.);}', { tA: u(null), tB: u(null), px: u(new T.Vector2()), k: u(1), tn: u(V3(1, 1, 1)) }),
-      fin: pass(`uniform sampler2D tA,tB,uNz,tF,tS;uniform float Kf,kS,kL;uniform vec3 bt;
+      fin: pass(`uniform sampler2D tA,tB,uNz,tF,tS,tN,tG,tD;uniform vec2 nf;uniform float Kf,kS,kL,kN;uniform vec3 bt;
+float nz(vec2 q){float d=textureLod(tD,q,0.).r;return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
 uniform vec2 px;uniform float ex,kb,sa,gr,op,sd,vig,cat,hot;uniform vec3 wb,flash;
 vec3 agx(vec3 c){c=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104)*c;c=sat((log2(max(c,1e-10))+12.47393)/16.5);vec3 a=c*c,b=a*a;c=15.5*b*a-40.14*b*c+31.96*b-6.868*a*c+.4298*a+.1191*c-.00232;c=pow(max(c,0.),vec3(1.56));float l=dot(c,vec3(.2126,.7152,.0722));c=l+(c-l)*1.28*sa;return mat3(1.19687900512017,-.0528968517574562,-.0529716355144438,-.0980208811401368,1.15190312990417,-.0980434501171241,-.0990297440797205,-.0989611768448433,1.15107367264116)*c;}
 void main(){vec2 u=uv0,c=u-.5;float asp=px.y/px.x;vec2 q=asp>1.?c*vec2(asp,1.):c*vec2(1.,1./asp);float r2=dot(q,q);vec3 col;
@@ -298,10 +302,11 @@ if(kS>0.&&op>.97){vec2 p=1./vec2(textureSize(tA,0));
 #define TM(x) ((x)/(1.+max((x).r,max((x).g,(x).b))))
 vec3 k0=TM(col),a=TM(textureLod(tA,u+vec2(p.x,0.),0.).rgb),b=TM(textureLod(tA,u-vec2(p.x,0.),0.).rgb),e=TM(textureLod(tA,u+vec2(0.,p.y),0.).rgb),g=TM(textureLod(tA,u-vec2(0.,p.y),0.).rgb),lo=min(k0,min(min(a,b),min(e,g))),hi=max(k0,max(max(a,b),max(e,g)));k0=clamp(k0+(k0-(a+b+e+g)*.25)*kS,lo-(hi-lo)*.10,hi+(hi-lo)*.10);k0=clamp(k0,0.,.985);col=k0/(1.-max(k0.r,max(k0.g,k0.b)));}
 if(Kf>0.){float k=textureLod(tA,u,0.).a;if(k>0.)col=mix(col,textureLod(tF,u,0.).rgb,k);}
+if(kN>0.){vec4 n=textureLod(tN,u,0.),g=textureLod(tG,u,0.);if(n.a>.002){vec2 e=1.2/vec2(textureSize(tD,0));float z=min(nz(u),min(min(nz(u+vec2(e.x,0.)),nz(u-vec2(e.x,0.))),min(nz(u+vec2(0.,e.y)),nz(u-vec2(0.,e.y))))),a=ss(kN*.46,kN*.28,z);col=mix(col,g.rgb/max(g.a,.02),a);float A=sat(n.a*1.25);col=mix(col,n.rgb/max(n.a,1e-4),A);}}
 if(kL>0.){vec3 b=textureLod(tS,u,3.6).rgb*.6+textureLod(tS,u,4.8).rgb*.4;const vec3 W=vec3(.3,.6,.1);float k=(dot(col,W)+.012)/(dot(b,W)+.012);col*=pow(clamp(k,.2,3.),kL);}
 col+=textureLod(tB,u,0.).rgb*bt*kb;col*=wb*exp2(ex+.55);col*=1.-vig*ss(.10,.80,r2);col=agx(col);
 if(op<1.){float H=1./px.y,W=1./px.x,X=c.x*2.,o=op,f=(texture(uNz,vec2(u.x*W/H*1.9,.37)).z-.5)*.030+(texture(uNz,vec2(u.x*W/H*.45,.81)).x-.5)*.10,k=sat((o-.68)/.32),h=(o+2.5*k*k*(3.-2.*k))*1.05,y=1.-u.y,up=.53-h*.62*(1.-X*X/1.4884)-.06*X*X*(1.-o),lo=.53+h*.62*(1.-X*X/1.69)+.03*X*X*(1.-o),s=.024+.055*o,a=sat((y-up-f)/s)*sat((lo-y+f*.6)/s);col*=a*a*(3.-2.*a)*min(1.,o*3.);}
-float n=h13(vec3(gl_FragCoord.xy,sd))+h13(vec3(gl_FragCoord.yx,sd+9.))-1.;float L=dot(sat(col),vec3(.3,.6,.1));col+=n*gr*.04*(.35+sqrt(L)*(1.-L)*1.6);col=mix(col,flash,hot);o0=vec4(sat(col)+(h12(gl_FragCoord.xy+sd)-.5)/255.,1.);}`, { tA: u(null), tB: u(null), tF: u(null), Kf: u(0), kS: u(0), kL: u(0), tS: u(null), bt: u(V3(1.07, .97, .90)), uNz: G.uNz, px: u(new T.Vector2()), ex: u(0), kb: u(1), sa: u(1), gr: u(.25), op: u(1), sd: u(0), vig: u(.4), cat: u(0), hot: u(0), flash: u(V3(1, 1, 1)), wb: u(V3(1, 1, 1)) }) };
+float n=h13(vec3(gl_FragCoord.xy,sd))+h13(vec3(gl_FragCoord.yx,sd+9.))-1.;float L=dot(sat(col),vec3(.3,.6,.1));col+=n*gr*.04*(.35+sqrt(L)*(1.-L)*1.6);col=mix(col,flash,hot);o0=vec4(sat(col)+(h12(gl_FragCoord.xy+sd)-.5)/255.,1.);}`, { tA: u(null), tB: u(null), tF: u(null), tN: u(null), tG: u(null), tD: u(null), nf: V2(), kN: u(0), Kf: u(0), kS: u(0), kL: u(0), tS: u(null), bt: u(V3(1.07, .97, .90)), uNz: G.uNz, px: u(new T.Vector2()), ex: u(0), kb: u(1), sa: u(1), gr: u(.25), op: u(1), sd: u(0), vig: u(.4), cat: u(0), hot: u(0), flash: u(V3(1, 1, 1)), wb: u(V3(1, 1, 1)) }) };
   }
   size(w, h) {
     this.W = w; this.H = h; this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.scale(this.k);
@@ -364,7 +369,7 @@ if(uFace<0){vec3 q=w-uC;vD=vec3(-dot(q,uL),0.,0.);gl_Position=vec4(dot(q,uX)/uHf
   /** px on screen per metre at one metre */
   aim(cam = this.cam, h = this.h) { cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); G.uEye.value.setFromMatrixPosition(cam.matrixWorld); G.uPx.value = 2 * Math.tan(cam.fov * PI2) / h; }
   /** halo: how the glow round bright things warms as it spreads, as it does on film */
-  draw(scene, { ex = 0, bloom = 1, th = 1, sa = 1, open = 1, vig = .4, eyes = 0, wb = null, hot = 0, flash = null, grain = .25, crack = null, page = null, shade = .9, lens = 0, focus = 1.6, glow = null, blur = .5, beam = null, halo = [1.02, .95, .88] } = {}) {
+  draw(scene, { ex = 0, bloom = 1, th = 1, sa = 1, open = 1, vig = .4, eyes = 0, wb = null, hot = 0, flash = null, grain = .25, crack = null, page = null, shade = .9, lens = 0, focus = 1.6, glow = null, blur = .5, beam = null, close = false, halo = [1.02, .95, .88] } = {}) {
     const small = !!(page && page.small); if (small !== !!this.small) { this.small = small; this.scale(this.k); } const { r, rt, P } = this, c = this.cam, seen = this.fx > 1 && rt.half || null; this.aim();
     // each frame looks a hair's breadth aside from the last; what was seen before is kept, unless she has turned right round or gone somewhere else
     const D = rt.main.depthTexture, on = D && open > .5, ta = !!D && !page && !this.plain, w = this.w, h = this.h, M = this.M_ ||= { vp: new T.Matrix4(), iv: new T.Matrix4(), was: new T.Matrix4(), e: V3(), f: V3(), e0: V3(), f0: V3(), v: V4() }, n = this.n = ((this.n || 0) + 1) % 4096, j = ta ? ASIDE[n % ASIDE.length] : [0, 0], fr = ta ? n * .61803399 % 1 : 0;
@@ -383,7 +388,8 @@ if(uFace<0){vec3 q=w-uC;vD=vec3(-dot(q,uL),0.,0.);gl_Position=vec4(dot(q,uX)/uHf
     let src = ta ? rt.half : img; for (let i = 1; i <= this.nb; i++) { this.blit(set(P.down, { tA: src.texture, px: i === 1 && !ta ? [2 / w, 2 / h] : [1 / src.width, 1 / src.height], th: i === 1 ? th : 0 }), rt['d' + i]); src = rt['d' + i]; }
     for (let i = this.nb - 1; i >= 1; i--) { this.blit(set(P.up, { tA: rt['d' + i].texture, tB: src.texture, px: [1 / src.width, 1 / src.height], k: 1, tn: halo }), rt['u' + i]); src = rt['u' + i]; }
     if (on && lens > 0) { this.blit(set(P.pre, { ...O, tA: ta ? rt.half.texture : img.texture, px: ta ? [0, 0] : [1 / w, 1 / h], fo: focus, Kf: lens }), rt.pre); this.blit(set(P.gat, { tA: rt.pre.texture, px: [1 / rt.pre.width, 1 / rt.pre.height], asp: 1 / c.aspect }), rt.gat); this.blit(set(P.gaf, { tA: rt.gat.texture, px: [1 / rt.gat.width, 1 / rt.gat.height] }), rt.pre); }
-    const f = P.fin; set(f, { tS: seen ? seen.texture : null, kL: ta && seen ? .16 : 0, kS: ta ? .55 : 0, Kf: on ? lens : 0, tF: on ? rt.pre.texture : null, tA: img.texture, tB: src.texture, px: small ? [1 / w, 1 / h] : [1 / this.W, 1 / this.H], ex, kb: .10 * bloom, bt: [1.05, halo[1], halo[2]], sa, op: open, sd: (G.uT.value * 61.7) % 100, vig, cat: eyes, hot, gr: grain }); if (wb) f.uniforms.wb.value.set(...wb); else f.uniforms.wb.value.set(1, 1, 1); if (flash) f.uniforms.flash.value.set(...flash); this.blit(f, page ? this.letters.into(small) : null); if (page) this.letters.show(page, small, G.uT.value); r.info.reset();
+    const nb = on && lens > 0 && close && this.fx > 0; if (nb) { rt.n0 ||= this.R_(4); rt.n1 ||= this.R_(4); rt.n2 ||= this.R_(4); const a = ta ? rt.half : img, W = rt.n0.width, H = rt.n0.height, r_ = .0040; for (const [wh, to] of [[0, rt.n0], [1, rt.n1]]) { this.blit(set(P.nea, { ...O, tA: a.texture, px: [2 / a.width, 2 / a.height], fo: focus, wh }), to); this.blit(set(P.ble, { tA: to.texture, px: [r_ / c.aspect, 0] }), rt.n2); this.blit(set(P.ble, { tA: rt.n2.texture, px: [0, r_] }), to); } }
+    const f = P.fin; set(f, { kN: nb ? focus : 0, tN: nb ? rt.n0.texture : null, tG: nb ? rt.n1.texture : null, tD: nb ? D : null, nf: [c.near, c.far],  tS: seen ? seen.texture : null, kL: ta && seen ? .16 : 0, kS: ta ? .55 : 0, Kf: on ? lens : 0, tF: on ? rt.pre.texture : null, tA: img.texture, tB: src.texture, px: small ? [1 / w, 1 / h] : [1 / this.W, 1 / this.H], ex, kb: .10 * bloom, bt: [1.05, halo[1], halo[2]], sa, op: open, sd: (G.uT.value * 61.7) % 100, vig, cat: eyes, hot, gr: grain }); if (wb) f.uniforms.wb.value.set(...wb); else f.uniforms.wb.value.set(1, 1, 1); if (flash) f.uniforms.flash.value.set(...flash); this.blit(f, page ? this.letters.into(small) : null); if (page) this.letters.show(page, small, G.uT.value); r.info.reset();
     M.was.copy(M.vp); M.e0.copy(M.e); M.f0.copy(M.f); for (const p of [P.taa, P.mob]) p.uniforms.uCp.value.forEach((v, i) => v.copy(G.uCs.value[i])); this.had = 1; if (ta) c.updateProjectionMatrix();
   }
 }

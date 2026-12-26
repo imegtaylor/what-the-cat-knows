@@ -50,12 +50,12 @@ export class Nav {
     g[from] = 0; p[from] = -1; push(from, 0); while (n) {
       const k = pop(); if (st[k]) continue; st[k] = 1; if (k === to) return true; const i = k % nx, j = (k - i) / nx, z = H[k], gk = g[k], free = !(mask && mask[k]); { const d = hypot(i - ti, j - tj) * s + 1.3 * abs(z - zt); if (d < bd && free) { bd = d; this.best = k; } }
       for (let b = -1; b <= 1; b++) { const v = j + b; if (v < 0 || v >= ny) continue; for (let a = -1; a <= 1; a++) { const u = i + a; if ((!a && !b) || u < 0 || u >= nx) continue; const m = v * nx + u, y = H[m]; if (y !== y || st[m] || abs(y - z) > .09 || (mask && mask[m] && free)) continue; const c = gk + (a && b ? 1.41421 : 1) * s * (1 + max(0, room - C[m]) * .5); if (c < g[m]) { g[m] = c; p[m] = k; push(m, c + hypot(u - ti, v - tj) * s); } } }
-      if (on && E[k]) for (const [m, c, e] of this.from(k)) { if (st[m] || gk + c >= g[m] || (mask && mask[m])) continue; g[m] = gk + c; p[m] = -k - 2; hi[m] = e; push(m, g[m] + hypot(m % nx - ti, Math.floor(m / nx) - tj) * s); } }
+      const J_ = on && E[k] ? this.J[k] || (performance.now() < this.till ? this.from(k) : null) : null; if (J_) for (const [m, c, e] of J_) { if (st[m] || gk + c >= g[m] || (mask && mask[m])) continue; g[m] = gk + c; p[m] = -k - 2; hi[m] = e; push(m, g[m] + hypot(m % nx - ti, Math.floor(m / nx) - tj) * s); } }
     return false;
   }
   /** a way from here to there: [{x,y,z,leap}] or null.  On foot if that is not too long a way round.  close: as near as he can get, if he cannot get there */
   find(from, to, close = false) {
-    if (from < 0 || to < 0) return null; if (from === to) return []; if (!this.id) this.isles(); const { nx, id } = this, d = hypot(from % nx - to % nx, Math.floor(from / nx) - Math.floor(to / nx)) * this.s; let ok = id[from] === id[to] && this.seek(from, to, false); if (!ok || this._g[to] > 2.2 * d + 1.6) ok = this.seek(from, to, true);
+    if (from < 0 || to < 0) return null; if (from === to) return []; if (!this.id) this.isles(); const { nx, id } = this, d = hypot(from % nx - to % nx, Math.floor(from / nx) - Math.floor(to / nx)) * this.s; let ok = id[from] === id[to] && this.seek(from, to, false); if (!ok || this._g[to] > 2.2 * d + 1.6) { this.till = performance.now() + (ok ? 7 : 40); ok = this.seek(from, to, true); }
     if (!ok) { if (!close || this.best === from) return null; to = this.best; } const g = this._g, p = this._p, hi = this._h;
     if (g[to] > 1e8) return null; const R = []; for (let k = to; k !== -1;) { const l = p[k] < -1, a = this.at(k); R.push({ x: a[0], y: a[1], z: a[2], leap: l, k, high: hi[k] }); k = l ? -p[k] - 2 : p[k]; } R.reverse();
     // pull the string tight between leaps
